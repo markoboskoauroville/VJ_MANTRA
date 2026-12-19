@@ -95,14 +95,21 @@ final class E16Link: ObservableObject {
         }
         let pg = vj.current
         let col = pg?.colour ?? [80, 80, 80]
+        let hot = KnobMouse.shared.hovered                      // the knob under the mouse: its ring at full strength (Marko 19:35)
+        func hotRing(_ c: [Int], _ amount: Double) -> Ring {          // four times his LED level (never past full; LEDs off stay off)
+            let h = min(1, k * 4)
+            if k <= 0.001 { return Ring(r: 0, g: 0, b: 0, amount: 0) }
+            return Ring(r: Int((Double(c[0]) * h).rounded()), g: Int((Double(c[1]) * h).rounded()), b: Int((Double(c[2]) * h).rounded()), amount: amount)
+        }
         var labels: [String] = [], rs: [Ring] = []
         for i in 0..<15 {
             guard let p = pg?.knobs[i] else { labels.append(""); rs.append(Ring(r: 0, g: 0, b: 0, amount: 0)); continue }
             labels.append(p.label)
+            if hot == i { rs.append(hotRing(col, vj.amount(p))); continue }
             rs.append(ring(vj.isOn(p) && !vj.dimmed(p) ? col : E16Link.dim(col), vj.amount(p)))   // dimmed: Echo size / mirror while Echo is 0
         }
         labels.append("VIS")                                     // knob 16: the visualization (preset), ring = where in the list
-        rs.append(ring([127, 0, 0], vj.presetCount > 1 ? Double(vj.presetIx) / Double(vj.presetCount - 1) : 1))
+        rs.append((hot == 15 ? hotRing : ring)([127, 0, 0], vj.presetCount > 1 ? Double(vj.presetIx) / Double(vj.presetCount - 1) : 1))
         var title = pg?.name ?? ""
         if let f = vj.flash, Date().timeIntervalSince(f.1) < 1 { title = f.0 }
         if UIState.shared.search {                               // the search is open: knob 16 turns the selection, the title names it

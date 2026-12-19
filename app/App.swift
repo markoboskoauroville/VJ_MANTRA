@@ -7,7 +7,7 @@
 import SwiftUI
 import AppKit
 
-let VERSION = 4
+let VERSION = 5
 let APP_NAME = "VJ Mantra"
 
 @main

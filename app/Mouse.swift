@@ -5,10 +5,11 @@
 // hand goes back to the hardware), and everything works with no E16 plugged in.
 import AppKit
 
-final class KnobMouse {
+final class KnobMouse: ObservableObject {
     static let shared = KnobMouse()
-    /// the knob under the mouse (0-15), set by KnobCell's hover
-    var hovered: Int?
+    /// the knob under the mouse (0-15), set by KnobCell's hover: highlighted on screen and brighter on the device (Marko 19:35:
+    /// "hover over so I know which button is activated"); the wheel moves it with no click
+    @Published var hovered: Int? { didSet { if hovered != oldValue { E16Link.shared.refresh(now: true) } } }
     private var monitor: Any?
     private var acc: CGFloat = 0
     private var accKnob: Int?

@@ -184,30 +184,34 @@ struct KnobCell: View {
     /// the page colour at full strength: the screen is the guide, it is not dimmed with the device's LEDs
     let colour: [Int]
     @ObservedObject var vj = VJ.shared
+    @ObservedObject var mouse = KnobMouse.shared
     @State private var dragAcc: CGFloat = 0
     @State private var dragging = false
     var body: some View {
         let on = index == 15 || (param.map { vj.isOn($0) } ?? false)
         let dim = param.map { vj.dimmed($0) } ?? false             // VJ3: Echo size / Echo mirror do nothing while Echo is 0
+        let hot = mouse.hovered == index                          // Marko 19:35: the knob the wheel / drag will move, clearly lit
         let m = Double(max(1, colour.max() ?? 1))                 // brightest channel to full: the hue of the page, lit
-        let c = Color(red: Double(colour[0]) / m, green: Double(colour[1]) / m, blue: Double(colour[2]) / m).opacity(on ? 1 : 0.35)
+        let c = Color(red: Double(colour[0]) / m, green: Double(colour[1]) / m, blue: Double(colour[2]) / m).opacity(on || hot ? 1 : 0.35)
         VStack(spacing: 3) {
             ZStack {
                 Circle().trim(from: 0.125, to: 0.875).stroke(Color.white.opacity(0.10), style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(90))
                 Circle().trim(from: 0.125, to: 0.125 + 0.75 * max(0.001, ring.amount))
                     .stroke(c, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(90))
-                    .shadow(color: on ? c.opacity(0.9) : .clear, radius: on ? 6 : 0)
+                    .shadow(color: on || hot ? c.opacity(0.9) : .clear, radius: hot ? 10 : (on ? 6 : 0))
+                Circle().stroke(Color.white.opacity(hot ? 0.85 : 0), lineWidth: 2).padding(1)
                 Circle().fill(LinearGradient(colors: [Color(white: 0.22), Color(white: 0.08)], startPoint: .top, endPoint: .bottom)).padding(9)
                 Capsule().fill(Color.white.opacity(on ? 0.9 : 0.35)).frame(width: 2, height: 9).offset(y: -9).rotationEffect(.degrees(-135 + 270 * ring.amount))
             }
             .frame(width: 50, height: 50)
             // VJ3: the plain word on screen (Marko: "what does CX mean"); the 4-letter code is the hardware OLED's only
             Text(index == 15 ? "Visualization" : (param.map { $0.word.isEmpty ? $0.label : $0.word } ?? " "))
-                .font(.system(size: 10, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(on ? .white : .white.opacity(0.7))
+                .font(.system(size: 10, weight: hot ? .heavy : .bold)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(hot || on ? .white : .white.opacity(0.7))
             Text(param.map { VJ.fmt(vj.value($0), $0) } ?? (index == 15 ? "\(vj.presetIx + 1)/\(vj.presetCount)" : " "))
                 .font(.system(size: 9).monospacedDigit()).foregroundStyle(Color(red: 0.85, green: 0.6, blue: 0.4)).lineLimit(1)   // copper
         }
-        .opacity(dim ? 0.5 : 1)
+        .opacity(dim && !hot ? 0.5 : 1)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(hot ? 0.10 : 0)))
         .help(dim ? "Needs Echo above 0 to show" : "")
         .frame(width: 72)
         .contentShape(Rectangle())
