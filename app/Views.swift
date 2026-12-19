@@ -61,6 +61,14 @@ struct Glass: ViewModifier {
     }
 }
 extension View { func glass() -> some View { modifier(Glass()) } }
+/// VJ3 (strategy, from the proof picture): the on-screen E16 and the hover help on a near-solid dark ground (the dropdown's),
+/// so labels and values read on any picture, even a bright blue one
+extension View {
+    func solidPanel(_ r: CGFloat = 12) -> some View {
+        background(Color(red: 0.07, green: 0.07, blue: 0.08).opacity(0.88), in: RoundedRectangle(cornerRadius: r))
+            .overlay(RoundedRectangle(cornerRadius: r).stroke(Color.white.opacity(0.10), lineWidth: 1))
+    }
+}
 
 struct TopBar: View {
     @ObservedObject var vj = VJ.shared
@@ -112,6 +120,7 @@ struct TopBar: View {
                     .foregroundStyle(stage.live ? Color.black : Color.white)
             }.buttonStyle(.plain).disabled(NSScreen.screens.count < 2 && !stage.live)
                 .help(NSScreen.screens.count < 2 ? "LIVE needs a second display" : "The stage full screen on the other display")
+            LayersButton()                                            // VJ8 (Layers.swift)
             SkinButton()
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
@@ -165,7 +174,7 @@ struct E16Face: View {
         }
         .padding(12)
         .frame(width: 360)
-        .glass()
+        .solidPanel()
     }
 }
 
@@ -194,11 +203,11 @@ struct KnobCell: View {
             .frame(width: 50, height: 50)
             // VJ3: the plain word on screen (Marko: "what does CX mean"); the 4-letter code is the hardware OLED's only
             Text(index == 15 ? "Visualization" : (param.map { $0.word.isEmpty ? $0.label : $0.word } ?? " "))
-                .font(.system(size: 10, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(on ? .white : .white.opacity(0.45))
+                .font(.system(size: 10, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(on ? .white : .white.opacity(0.7))
             Text(param.map { VJ.fmt(vj.value($0), $0) } ?? (index == 15 ? "\(vj.presetIx + 1)/\(vj.presetCount)" : " "))
-                .font(.system(size: 9).monospacedDigit()).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                .font(.system(size: 9).monospacedDigit()).foregroundStyle(Color(red: 0.85, green: 0.6, blue: 0.4)).lineLimit(1)   // copper
         }
-        .opacity(dim ? 0.3 : 1)
+        .opacity(dim ? 0.5 : 1)
         .help(dim ? "Needs Echo above 0 to show" : "")
         .frame(width: 72)
         .contentShape(Rectangle())
@@ -400,7 +409,7 @@ struct KnobHelp: View {
             }
         }
         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
+        .solidPanel(8)
     }
     /// full name and what it does to the picture, in plain words (page 1, MOTION)
     static let words: [String: (String, String)] = [

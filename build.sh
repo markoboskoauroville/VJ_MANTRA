@@ -7,7 +7,7 @@ NAME="VJ Mantra"
 APP="build/$NAME.app"
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web/vendor"
 swiftc -O -swift-version 5 -parse-as-library -o "$APP/Contents/MacOS/VJMantra" app/*.swift
-cp web/index.html web/e16_pages.json "$APP/Contents/Resources/web/"
+cp web/*.html web/*.js web/*.json "$APP/Contents/Resources/web/"   # VJ8: layers.js, milkfeed.js, pattern.js, didgeridoo.pattern.json
 cp web/vendor/* "$APP/Contents/Resources/web/vendor/"
 (cd icon && swift make_icon.swift "$V" >/dev/null)
 I=build/AppIcon.iconset; rm -rf $I; mkdir -p $I
