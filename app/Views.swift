@@ -177,6 +177,7 @@ struct KnobCell: View {
     @State private var dragAcc: CGFloat = 0
     var body: some View {
         let on = index == 15 || (param.map { vj.isOn($0) } ?? false)
+        let dim = param.map { vj.dimmed($0) } ?? false             // VJ3: Echo size / Echo mirror do nothing while Echo is 0
         let m = Double(max(1, colour.max() ?? 1))                 // brightest channel to full: the hue of the page, lit
         let c = Color(red: Double(colour[0]) / m, green: Double(colour[1]) / m, blue: Double(colour[2]) / m).opacity(on ? 1 : 0.35)
         VStack(spacing: 3) {
@@ -189,10 +190,14 @@ struct KnobCell: View {
                 Capsule().fill(Color.white.opacity(on ? 0.9 : 0.35)).frame(width: 2, height: 9).offset(y: -9).rotationEffect(.degrees(-135 + 270 * ring.amount))
             }
             .frame(width: 50, height: 50)
-            Text(label.isEmpty ? " " : label).font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(on ? .white : .white.opacity(0.45))
+            // VJ3: the plain word on screen (Marko: "what does CX mean"); the 4-letter code is the hardware OLED's only
+            Text(index == 15 ? "Visualization" : (param.map { $0.word.isEmpty ? $0.label : $0.word } ?? " "))
+                .font(.system(size: 10, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(on ? .white : .white.opacity(0.45))
             Text(param.map { VJ.fmt(vj.value($0), $0) } ?? (index == 15 ? "\(vj.presetIx + 1)/\(vj.presetCount)" : " "))
                 .font(.system(size: 9).monospacedDigit()).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
         }
+        .opacity(dim ? 0.3 : 1)
+        .help(dim ? "Needs Echo above 0 to show" : "")
         .frame(width: 72)
         .contentShape(Rectangle())
         .onTapGesture { E16Link.shared.inject([0x90, UInt8(index), 127]) }
@@ -319,7 +324,7 @@ struct KnobHelp: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             if let p = param {
-                let w = KnobHelp.words[p.key]
+                let w = p.help.isEmpty ? KnobHelp.words[p.key] : (p.word, p.help)    // VJ3: the table's word and line (e16_pages.json "fixed")
                 Text(w?.0 ?? p.label).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
                 Text(w?.1 ?? p.what).font(.system(size: 12)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
                 Text(p.isSwitch ? "Now: \(VJ.fmt(vj.value(p), p))  ·  on or off"

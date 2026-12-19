@@ -180,6 +180,8 @@ final class VJ: ObservableObject {
         if any { E16Link.shared.refresh() }
     }
     private func changed() { handAt = Date(); E16Link.shared.refresh(now: true) }
+    /// a change from outside this file (the API's search): the device's title and the faded controls follow
+    func touch(source: String) { lastSource = source; changed() }
 
     static func fmt(_ v: Double, _ p: Param) -> String {
         if p.isSwitch { return v >= 0.5 ? "ON" : "OFF" }

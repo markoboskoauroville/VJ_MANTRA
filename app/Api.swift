@@ -104,19 +104,21 @@ final class Api {
         case ("GET", "/"):
             return json(["ok": true, "app": APP_NAME, "version": VERSION, "routes": [
                 "GET /state": "engine, page, every knob of the page (value, on, offset, ring), preset, audio, E16, recording",
-                "GET /params": "every page with its knobs and ranges (the table, e16_pages.json)",
+                "GET /params": "the 15 fixed knobs (VJ3): id, OLED label, screen word, hover help, needs, kind, range (e16_pages.json 'fixed')",
                 "GET /presets": "every preset name",
                 "GET /e16": "what the E16 shows (title, labels, rings) and the last messages both ways",
                 "POST /set": "{id: key|label | knob: 1-15, value} the value (a knob: the offset that brings the preset there)",
                 "POST /toggle": "{id | knob} the knob on / off (a switch: flips)",
                 "POST /clear": "{id | knob} back to the preset alone (offset kept, switch let go)",
-                "POST /page": "{n: 1..} | {step: 1|-1}",
+                "POST /page": "no pages since VJ3 (Marko 18:25): answers the one set of 15",
+                "POST /search": "{do: 'open'|'close'|'load'} | {move: n} | {query: '...'}: the search overlay (knob 16 PUSH opens it)",
                 "POST /preset": "{name: '...' | 'next' | 'prev' | index: n, blend?: seconds}",
-                "POST /e16": "{turn: knob 1-16, steps: n} | {push: knob 1-16}: the same path as the hardware",
+                "POST /e16": "{turn: knob 1-16, steps: n} | {push: knob 1-16}: the same path as the hardware (16 turn = visualization or, search open, the selection; 16 push = search open / load)",
                 "POST /audio": "{source?: 'dev:<uid>' | 'app:<bundle>', output?: uid | '', gain?, through?}",
                 "GET /audio": "the inputs, outputs and apps with sound",
                 "POST /live": "{on: true|false} the stage full screen on the other display",
-                "POST /engine": "{milkdrop|pattern} (pattern: VJ5 in the app, not yet)",
+                "POST /engine": "{engine: 'milkdrop'} (pattern: the VJ5 web module is not in the app yet: 501)",
+                "POST /mutate": "(pattern engine, not in the app yet: 501)",
                 "POST /record": "(VJ4, not yet)",
             ]])
         case ("GET", "/state"): return json(state())
@@ -171,7 +173,25 @@ final class Api {
         case ("POST", "/live"):
             Stage.shared.setLive((r.body["on"] as? Bool) ?? !Stage.shared.live)
             return json(["ok": true, "live": Stage.shared.live, "screens": NSScreen.screens.count])
-        case ("POST", "/engine"), ("POST", "/record"), ("POST", "/mutate"):
+        case ("POST", "/search"):
+            let ui = UIState.shared
+            if let q = r.body["query"] as? String { if !ui.search { ui.open() }; ui.query = q; ui.filtered() }
+            if let m = (r.body["move"] as? NSNumber)?.intValue { if !ui.search { ui.open() }; ui.move(by: m) }
+            switch r.body["do"] as? String ?? "" {
+            case "open": ui.open()
+            case "close": ui.close()
+            case "load": if ui.search { ui.load() }
+            default: break
+            }
+            vj.touch(source: "api")
+            let n = Stage.shared.names
+            return json(["ok": true, "open": ui.search, "query": ui.query, "shown": ui.shown.count,
+                         "selected": ui.selected.map { n.indices.contains($0) ? n[$0] : "" } ?? "", "preset": vj.preset])
+        case ("POST", "/engine"):
+            let e = (r.body["engine"] as? String) ?? (r.body["name"] as? String) ?? ""
+            if e == "milkdrop" { return json(state()) }
+            return fail("engine 'milkdrop' only: the pattern engine (VJ5 web module) is not in the app yet", 501)
+        case ("POST", "/record"), ("POST", "/mutate"):
             return fail("not in v1: VJ4 (record), VJ5 (pattern engine, mutate)", 501)
         default: return fail("unknown route; GET / lists them", 404)
         }
