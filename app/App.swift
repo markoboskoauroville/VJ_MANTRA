@@ -7,7 +7,7 @@
 import SwiftUI
 import AppKit
 
-let VERSION = 2
+let VERSION = 3
 let APP_NAME = "VJ Mantra"
 
 @main
@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = Stage.shared
         Api.shared.start()
         E16Link.shared.start()
+        KnobMouse.shared.start()                                  // the wheel over an on-screen knob turns it (Marko 18:50)
         DispatchQueue.main.async { Audio.shared.startSaved() }       // after the window: the sound may ask for the microphone
         Updater.checkAtStart()
     }

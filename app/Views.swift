@@ -34,7 +34,7 @@ struct MainView: View {
                     E16Face().padding(12)
                 }
             }
-            .opacity(faded ? 0.08 : 1)
+            .opacity(ui.search ? 0 : (faded ? 0.08 : 1))          // the search hides the floating controls (nothing shows through it)
             .animation(.easeInOut(duration: 0.6), value: faded)
             if ui.search { SearchOverlay() }
         }
@@ -200,15 +200,16 @@ struct KnobCell: View {
         .help(dim ? "Needs Echo above 0 to show" : "")
         .frame(width: 72)
         .contentShape(Rectangle())
-        .onTapGesture { E16Link.shared.inject([0x90, UInt8(index), 127]) }
+        // Marko 18:50: played like an audio plugin (Mouse.swift): double click = the preset's own value, click = PUSH, drag up /
+        // down = TURN (Shift = fine; knob 16 a visualization per 28 points), the wheel over it = TURN. The hardware's own path.
+        .onHover { inside in if inside { KnobMouse.shared.hovered = index } else if KnobMouse.shared.hovered == index { KnobMouse.shared.hovered = nil } }
+        .onTapGesture(count: 2) { KnobMouse.reset(index) }
+        .onTapGesture(count: 1) { KnobMouse.push(index) }
         .gesture(DragGesture(minimumDistance: 3).onChanged { g in
+            let px = KnobMouse.pxPerStep(knob: index, fine: NSEvent.modifierFlags.contains(.shift))
             let d = -g.translation.height - dragAcc
-            let steps = Int(d / 4)
-            if steps != 0 {
-                dragAcc += CGFloat(steps) * 4
-                let v = UInt8(steps > 0 ? min(8, steps) : 128 + max(-8, steps))
-                E16Link.shared.inject([0xB0, UInt8(index + 1), v])
-            }
+            let steps = Int(d / px)
+            if steps != 0 { dragAcc += CGFloat(steps) * px; KnobMouse.turn(index, steps) }
         }.onEnded { _ in dragAcc = 0 })
     }
 }
@@ -253,16 +254,50 @@ final class UIState: ObservableObject {
 /// (Outputs.swift DefaultOutMenu: Menu, borderless, a checkmark on the one playing)
 struct PresetMenu: View {
     @ObservedObject var vj = VJ.shared
+    @State private var open = false
     var body: some View {
-        Menu {
-            ForEach(Array(Stage.shared.names.enumerated()), id: \.offset) { i, n in
-                Button { Stage.shared.preset(String(i)) } label: { if i == vj.presetIx { Label(n, systemImage: "checkmark") } else { Text(n) } }
-            }
-        } label: {
-            Text(vj.preset.isEmpty ? "…" : vj.preset).font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+        // VJ3 (strategy, from 118's proof): the system menu was see-through (it turned green with the picture). A solid dark list
+        // in a popover (the AAM menu look), one column, scrolled to the one playing when it opens.
+        Button { open.toggle() } label: {
+            HStack(spacing: 6) {
+                Text(vj.preset.isEmpty ? "…" : vj.preset).font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.6))
+            }.frame(width: 300, alignment: .leading).contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton).frame(width: 300, alignment: .leading)
+        .buttonStyle(.plain)
+        .accessibilityLabel(vj.preset)
+        .popover(isPresented: $open, arrowEdge: .bottom) { PresetList(open: $open) }
         .help("Visualization \(vj.presetIx + 1) of \(vj.presetCount). Click: choose another. Knob 16 on the E16 steps through them.")
+    }
+}
+
+/// the dropdown's list: solid dark, every visualization in one column, the one playing marked and scrolled into the middle
+struct PresetList: View {
+    @Binding var open: Bool
+    @ObservedObject var vj = VJ.shared
+    var body: some View {
+        ScrollViewReader { sv in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(Stage.shared.names.enumerated()), id: \.offset) { i, n in
+                        let now = i == vj.presetIx
+                        Button { Stage.shared.preset(String(i)); open = false } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).opacity(now ? 1 : 0)
+                                Text(n).font(.system(size: 12, weight: now ? .bold : .regular)).lineLimit(1).truncationMode(.middle)
+                            }
+                            .foregroundStyle(now ? Color(red: 1, green: 0.6, blue: 0.2) : Color.white.opacity(0.92))
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4).padding(.horizontal, 10)
+                            .background(now ? Color.white.opacity(0.10) : Color.clear)
+                            .contentShape(Rectangle())
+                        }.buttonStyle(.plain).id(i)
+                    }
+                }.padding(.vertical, 6)
+            }
+            .onAppear { DispatchQueue.main.async { sv.scrollTo(vj.presetIx, anchor: .center) } }
+        }
+        .frame(width: 440, height: 560)
+        .background(Color(red: 0.07, green: 0.07, blue: 0.08))
     }
 }
 
@@ -275,7 +310,7 @@ struct SearchOverlay: View {
     var body: some View {
         let shown = ui.shown
         ZStack {
-            Color.black.opacity(0.62).ignoresSafeArea().onTapGesture { ui.close() }
+            Color.black.opacity(0.72).ignoresSafeArea().onTapGesture { ui.close() }   // strategy: about 70 %, the names readable on a bright picture
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundStyle(.white.opacity(0.7))
@@ -330,7 +365,7 @@ struct KnobHelp: View {
                 Text(p.isSwitch ? "Now: \(VJ.fmt(vj.value(p), p))  ·  on or off"
                      : "Now: \(VJ.fmt(vj.value(p), p))  ·  range \(VJ.fmt(p.lo, p)) to \(VJ.fmt(p.hi, p))  ·  \(vj.isOn(p) ? "your knob is ON (added to the visualization)" : "your knob is OFF (the visualization alone)")")
                     .font(.system(size: 11).monospacedDigit()).foregroundStyle(.white.opacity(0.65))
-                Text(p.isSwitch ? "Click or push: switch it. Turn right: on, left: off." : "Turn (or drag up / down): change it. Click or push: your change on / off.")
+                Text(p.isSwitch ? "Click or push: switch it. Turn or wheel right: on, left: off. Double click: the visualization's own." : "Drag up / down or the wheel: change it (Shift: fine). Click or push: your change on / off. Double click: back to the visualization's own value.")
                     .font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
             } else if index == 15 {
                 Text("Visualization").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)

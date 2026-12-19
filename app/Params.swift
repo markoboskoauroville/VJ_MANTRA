@@ -145,6 +145,18 @@ final class VJ: ObservableObject {
         changed()
     }
     func clear(_ p: Param) { sw[p.key] = nil; Stage.shared.override(p, nil); changed() }
+    /// back to the preset's own value (Marko 18:50: double click; API /clear): the offset forgotten, the knob off, a switch let go
+    func reset(_ p: Param, source: String) {
+        lastSource = source
+        if p.isSwitch { sw[p.key] = nil; live[p.key] = nil; Stage.shared.override(p, nil) }
+        else {
+            if isOn(p), let l = live[p.key] { live[p.key] = l - (offset[p.key] ?? 0) }
+            offset[p.key] = 0; on[p.key] = false
+            Stage.shared.override(p, 0)
+        }
+        flash = ("\(p.label) PRESET", Date())
+        changed()
+    }
     private func setSwitch(_ p: Param, _ v: Double) { sw[p.key] = v; live[p.key] = v; Stage.shared.override(p, v); changed() }
     /// knob 16 (Marko, 19.12.2026 18:25: "encoder 16 steps between visualizations", no parameter pages): one preset per message
     /// from the device, the clicks of a fast turn gathered for 150 ms and loaded once (never 20 presets loading in a row)

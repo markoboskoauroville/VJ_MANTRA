@@ -109,7 +109,7 @@ final class Api {
                 "GET /e16": "what the E16 shows (title, labels, rings) and the last messages both ways",
                 "POST /set": "{id: key|label | knob: 1-15, value} the value (a knob: the offset that brings the preset there)",
                 "POST /toggle": "{id | knob} the knob on / off (a switch: flips)",
-                "POST /clear": "{id | knob} back to the preset alone (offset kept, switch let go)",
+                "POST /clear": "{id | knob} back to the preset's own value (offset forgotten, knob off, switch let go): the double click",
                 "POST /page": "no pages since VJ3 (Marko 18:25): answers the one set of 15",
                 "POST /search": "{do: 'open'|'close'|'load'} | {move: n} | {query: '...'}: the search overlay (knob 16 PUSH opens it)",
                 "POST /preset": "{name: '...' | 'next' | 'prev' | index: n, blend?: seconds}",
@@ -136,7 +136,7 @@ final class Api {
             vj.toggle(p, source: "api"); return json(state())
         case ("POST", "/clear"):
             guard let p = param(r) else { return fail("no such knob; GET /params") }
-            if p.isSwitch { vj.clear(p) } else if vj.isOn(p) { vj.toggle(p, source: "api") }
+            vj.reset(p, source: "api")                           // the same as a double click on the screen knob
             return json(state())
         case ("POST", "/page"):
             if let n = (r.body["n"] as? NSNumber)?.intValue { vj.goPage(n - 1) }
