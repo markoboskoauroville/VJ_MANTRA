@@ -12,6 +12,9 @@ import SwiftUI
 struct Param: Identifiable {
     let key: String, v: String, label: String, kind: String, what: String
     let lo: Double, hi: Double, def: Double
+    /// VJ3: the plain word on screen (the 4-letter `label` is the hardware OLED's only), the hover line, and the knob that must be
+    /// above 0 for this one to show (Echo size and Echo mirror need Echo): dimmed on screen and on the device while it is 0
+    var word = "", help = "", needs = ""
     var id: String { key }
     var isSwitch: Bool { kind == "b" }
     /// one click of the E16 (or one API step): 1/200 of the range, one whole step for counts and modes
@@ -53,7 +56,10 @@ final class VJ: ObservableObject {
               let ps = j["params"] as? [[String: Any]], let pg = j["pages"] as? [[String: Any]] else { return }
         var table: [String: [String: Any]] = [:]
         for p in ps { if let k = p["key"] as? String { table[k] = p } }
-        for p in pg {
+        // VJ3 (Marko 18:25, the strategy tab): no pages; ONE fixed set of 15 knobs on every preset, the json's "fixed". The 17 pages
+        // stay in the json, unused.
+        let source: [[String: Any]] = (j["fixed"] as? [String: Any]).map { [["n": 1, "name": $0["name"] ?? "VJ MANTRA", "colour": $0["colour"] ?? [127, 64, 0], "knobs": $0["knobs"] ?? []]] } ?? pg
+        for p in source {
             let knobs: [Param?] = (p["knobs"] as? [[String: Any]] ?? []).prefix(15).map { k in
                 guard let key = k["key"] as? String, let t = table[key] else { return nil }
                 let r = (t["range"] as? String ?? "0..1")
@@ -61,7 +67,8 @@ final class VJ: ObservableObject {
                 let def = (t["default"] as? NSNumber)?.doubleValue ?? 0
                 let prm = Param(key: key, v: t["var"] as? String ?? "", label: k["label"] as? String ?? String(key.prefix(4)),
                                 kind: t["kind"] as? String ?? "f", what: t["what"] as? String ?? "",
-                                lo: parts.first ?? 0, hi: parts.count > 1 ? parts[1] : 1, def: def)
+                                lo: parts.first ?? 0, hi: parts.count > 1 ? parts[1] : 1, def: def,
+                                word: k["word"] as? String ?? "", help: k["help"] as? String ?? "", needs: k["needs"] as? String ?? "")
                 params[key] = prm
                 return prm
             }
@@ -70,7 +77,7 @@ final class VJ: ObservableObject {
         }
     }
 
-    /// v1 plays page 1 only (VJ3 opens every page): the pages the E16 and the screen walk through
+    /// VJ3: one set of 15, no pages (Marko 18:25)
     static let livePages = 1
     var current: Page? { pages.indices.contains(page) ? pages[page] : nil }
     /// the parameters the stage hooks (page 1 in v1)
@@ -80,10 +87,15 @@ final class VJ: ObservableObject {
     func isOn(_ p: Param) -> Bool { p.isSwitch ? sw[p.key] != nil : (on[p.key] ?? false) }
     /// the ring: how much of it is lit
     func amount(_ p: Param) -> Double { p.hi > p.lo ? max(0, min(1, (value(p) - p.lo) / (p.hi - p.lo))) : 0 }
+    /// the knob does nothing now because the one it needs is at 0 (Echo size / Echo mirror while Echo is 0): shown dimmed
+    func dimmed(_ p: Param) -> Bool { guard !p.needs.isEmpty, let n = params[p.needs] else { return false }; return value(n) <= 0.001 }
 
     // MARK: changes (every path comes here: the E16, the screen, the API)
     func turn(knob: Int, steps: Int, source: String) {
-        if knob == 15 { stepPreset(steps > 0 ? 1 : -1, source: source); return }
+        if knob == 15 {                                           // knob 16: the visualization; while the search is open it moves the selection
+            if UIState.shared.search { UIState.shared.move(by: steps > 0 ? 1 : -1); lastSource = source; changed(); return }
+            stepPreset(steps > 0 ? 1 : -1, source: source); return
+        }
         guard let p = current?.knobs[knob] else { return }
         lastSource = source
         if p.isSwitch {                                         // a switch turned: clockwise on, counter-clockwise off
@@ -92,14 +104,18 @@ final class VJ: ObservableObject {
             let d = Double(steps) * p.click
             offset[p.key] = (offset[p.key] ?? 0) + d
             if !(on[p.key] ?? false) { on[p.key] = true; live[p.key] = (live[p.key] ?? p.def) + (offset[p.key] ?? 0) - d }  // the hand takes over
-            live[p.key] = (live[p.key] ?? p.def) + d            // the ring and the screen move at once, the stage confirms next frame
+            live[p.key] = max(p.lo, min(p.hi, (live[p.key] ?? p.def) + d))   // the ring and the screen move at once (in range), the stage confirms next frame
             Stage.shared.override(p, isOn(p) ? offset[p.key] ?? 0 : 0)
         }
         flash = ("\(p.label) \(VJ.fmt(value(p), p))", Date())
         changed()
     }
     func push(knob: Int, source: String) {
-        if knob == 15 { return }                                  // v1 (Marko, 18:25): knob 16 is the visualization; its push does nothing
+        if knob == 15 {                                           // knob 16 PUSH (strategy tab, VJ3): opens the search; open: loads the selection
+            lastSource = source
+            if UIState.shared.search { UIState.shared.load() } else { UIState.shared.open() }
+            changed(); return
+        }
         guard let p = current?.knobs[knob] else { return }
         toggle(p, source: source)
     }
@@ -119,6 +135,7 @@ final class VJ: ObservableObject {
     func set(_ p: Param, to v: Double, source: String) {
         lastSource = source
         if p.isSwitch { setSwitch(p, v >= 0.5 ? 1 : 0); return }
+        let v = max(p.lo, min(p.hi, v))                          // VJ3: never past the range (the stage clamps the sum too)
         let base = value(p) - (isOn(p) ? offset[p.key] ?? 0 : 0)
         offset[p.key] = v - base; on[p.key] = true; live[p.key] = v
         Stage.shared.override(p, v - base)
@@ -172,18 +189,19 @@ final class VJ: ObservableObject {
             ["n": pg.n, "name": pg.name, "colour": pg.colour, "live": pg.n <= VJ.livePages,
              "knobs": pg.knobs.enumerated().map { i, p -> [String: Any] in
                  guard let p else { return ["knob": i + 1] }
-                 return ["knob": i + 1, "id": p.key, "label": p.label, "kind": p.kind, "min": p.lo, "max": p.hi, "default": p.def, "what": p.what]
+                 return ["knob": i + 1, "id": p.key, "label": p.label, "word": p.word, "help": p.help, "needs": p.needs,
+                         "kind": p.kind, "min": p.lo, "max": p.hi, "default": p.def, "what": p.what]
              }]
         }
     }
     /// GET /state
     func stateJSON() -> [String: Any] {
         let pg = current
-        return ["page": page + 1, "page_name": pg?.name ?? "", "source": lastSource,
+        return ["page": page + 1, "page_name": pg?.name ?? "", "source": lastSource, "search_open": UIState.shared.search,
                 "preset": ["name": preset, "index": presetIx, "count": presetCount],
                 "params": (pg?.knobs ?? []).enumerated().compactMap { i, p -> [String: Any]? in
                     guard let p else { return nil }
-                    return ["knob": i + 1, "id": p.key, "label": p.label, "value": value(p), "on": isOn(p),
+                    return ["knob": i + 1, "id": p.key, "label": p.label, "word": p.word, "value": value(p), "on": isOn(p), "dimmed": dimmed(p),
                             "offset": p.isSwitch ? (sw[p.key].map { $0 as Any } ?? NSNull()) : (offset[p.key] ?? 0) as Any, "ring": amount(p)]
                 }]
     }
