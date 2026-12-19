@@ -91,15 +91,7 @@ final class Audio: ObservableObject {
     }
     static func device(_ uid: String, input: Bool) -> AudioDev? { devices(input: input).first { $0.uid == uid } }
     /// the apps whose sound CoreAudio sees now (for the process tap)
-    static func soundApps() -> [(String, String)] {
-        var seen = Set<String>(), out: [(String, String)] = []
-        for (_, b, pid) in ProcTap.all() where !b.isEmpty && !seen.contains(b) && pid != ProcessInfo.processInfo.processIdentifier {
-            seen.insert(b)
-            let name = NSRunningApplication(processIdentifier: pid)?.localizedName ?? b
-            out.append((b, name))
-        }
-        return out.sorted { $0.1 < $1.1 }
-    }
+    static func soundApps() -> [(String, String)] { RunningApps.soundApps() }
     var sourceName: String {
         if source.hasPrefix("dev:") { return Audio.device(String(source.dropFirst(4)), input: true)?.name ?? "input gone" }
         if source.hasPrefix("app:") { return String(source.dropFirst(4)) }
@@ -226,5 +218,34 @@ final class Audio: ObservableObject {
     var json: [String: Any] {
         ["source": source, "source_name": sourceName, "output": output, "output_name": Audio.device(output, input: false)?.name ?? "",
          "gain": gain, "through": through, "level": level, "rate": rate, "problem": problem]
+    }
+}
+
+/// the running apps (copied from MANTRA_SOUND_RECORDER Audio.swift RunningApps, its devices() made soundApps())
+enum RunningApps {
+    private typealias Responsible = @convention(c) (pid_t) -> pid_t
+    private static let responsibleFn: Responsible? = {
+        guard let s = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid") else { return nil }
+        return unsafeBitCast(s, to: Responsible.self)
+    }()
+    static func responsible(_ pid: pid_t) -> pid_t { responsibleFn?(pid) ?? pid }
+    static func running(_ bundle: String) -> [NSRunningApplication] {
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundle).filter { !$0.isTerminated }
+    }
+    /// the Dock and menu-bar apps CoreAudio sees a sound process of (bundle, name), helpers folded into their app
+    static func soundApps() -> [(String, String)] {
+        let procs = ProcTap.all()
+        var seen: Set<String> = []
+        if let me = Bundle.main.bundleIdentifier { seen.insert(me) }
+        var out: [(String, String)] = []
+        for a in NSWorkspace.shared.runningApplications where !a.isTerminated && a.activationPolicy != .prohibited {
+            guard let b = a.bundleIdentifier, !seen.contains(b) else { continue }
+            if a.activationPolicy == .accessory && (a.bundleURL?.path ?? "/System/").hasPrefix("/System/") { continue }
+            guard procs.contains(where: { ProcTap.belongs($0, to: b, pids: [a.processIdentifier]) }) else { continue }
+            seen.insert(b)
+            out.append((b, a.localizedName ?? b))
+        }
+        let own = out.filter { d in !out.contains { d.0 != $0.0 && d.0.hasPrefix($0.0 + ".") } }
+        return own.sorted { $0.1.localizedCaseInsensitiveCompare($1.1) == .orderedAscending }
     }
 }
