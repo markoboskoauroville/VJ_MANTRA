@@ -124,7 +124,7 @@
     }
     const sendFrame = async (k, px) => {
       if (!sock) return post('/frame?k=' + k, px);
-      while (sock.bufferedAmount > 1.2e8) await new Promise(r => setTimeout(r, 2));
+      while (sock.bufferedAmount > 3.5e7) await new Promise(r => setTimeout(r, 2));
       sock.send(px.slice());
       return true;
     };
@@ -143,7 +143,7 @@
       const tp0 = performance.now();
       inflight.push(sendFrame(k, px));
       const tp1 = performance.now();
-      if (inflight.length >= 4 && !(await inflight.shift())) return;
+      if (inflight.length >= 1 && !(await inflight.shift())) return;
       prof.post += tp1 - tp0; prof.wait += performance.now() - tp1;
       if (k % 50 === 49) post('/log', JSON.stringify({ k: k + 1, of: total, fps: (k + 1 - from) / ((performance.now() - t0) / 1000), ms_render: Math.round(prof.r / prof.n), ms_readback: Math.round(prof.rb / prof.n), ms_postcall: Math.round(prof.post / prof.n), ms_wait: Math.round(prof.wait / prof.n) }));
     }
