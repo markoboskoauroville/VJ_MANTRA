@@ -147,7 +147,7 @@ struct E16Face: View {
                         ForEach(0..<4, id: \.self) { col in
                             let i = row * 4 + col
                             KnobCell(index: i, ring: look.rings[i], label: look.labels[i],
-                                     param: i < 15 ? pg?.knobs[i] : nil)
+                                     param: i < 15 ? pg?.knobs[i] : nil, colour: i == 15 ? [127, 0, 0] : (pg?.colour ?? [80, 80, 80]))
                         }
                     }
                 }
@@ -162,11 +162,14 @@ struct E16Face: View {
 struct KnobCell: View {
     let index: Int, ring: Ring, label: String
     let param: Param?
+    /// the page colour at full strength: the screen is the guide, it is not dimmed with the device's LEDs
+    let colour: [Int]
     @ObservedObject var vj = VJ.shared
     @State private var dragAcc: CGFloat = 0
     var body: some View {
-        let c = Color(red: Double(ring.r) / 127, green: Double(ring.g) / 127, blue: Double(ring.b) / 127)
         let on = index == 15 || (param.map { vj.isOn($0) } ?? false)
+        let m = Double(max(1, colour.max() ?? 1))                 // brightest channel to full: the hue of the page, lit
+        let c = Color(red: Double(colour[0]) / m, green: Double(colour[1]) / m, blue: Double(colour[2]) / m).opacity(on ? 1 : 0.35)
         VStack(spacing: 3) {
             ZStack {
                 Circle().trim(from: 0.125, to: 0.875).stroke(Color.white.opacity(0.10), style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(90))
