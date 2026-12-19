@@ -236,6 +236,10 @@ final class UIState: ObservableObject {
         if let i = selected ?? shown.first?.offset { Stage.shared.preset(String(i)) }
         search = false
     }
+    /// knob 16 (VJ3's E16Link calls these): TURN moves the selection while the overlay is open; PUSH opens it, or loads and closes
+    var searchSel: Int? { selected }
+    func knob16Turn(_ steps: Int) { if search { move(by: steps > 0 ? 1 : -1) } }
+    func knob16Push() { if search { load() } else { open() } }
     /// the filter changed: the selection stays if it is still shown, else the first one shown
     func filtered() { if !shown.contains(where: { $0.offset == selected }) { selected = shown.first?.offset } }
 }
