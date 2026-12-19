@@ -91,6 +91,7 @@
         if (!ALL[name]) { res.push({ name, error: 'no such preset' }); continue; }
         makeViz(); gain = 1;
         viz.loadPreset(VJHook.hooked(ALL[name]), 0);
+        if (q.get('pin')) Math.random = () => 0.5;
         let h = 2166136261, mean = 0;
         for (let k = 0; k < n; k++) {
           fill(k);
