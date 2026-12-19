@@ -174,6 +174,7 @@ final class Layers: NSObject, ObservableObject, WKScriptMessageHandler {
         for k in Layers.kinds { var o = self[k].opts; o.removeValue(forKey: "loaded"); o["text"] = self[k].text; o["colour"] = self[k].colour; all[k] = o }
         UserDefaults.standard.set(all, forKey: "layers.v1")
         VJ.shared.touch(source: source)
+        Recorder.shared.log("layer", ["layer": kind, "state": self[kind].json, "event": event])      // VJ4: in the take
         pendingLog = ["t": ISO8601DateFormatter().string(from: Date()), "what": "layer", "layer": kind, "event": event,
                       "source": source, "preset": VJ.shared.preset, "state": self[kind].json]
         logTimer?.invalidate()

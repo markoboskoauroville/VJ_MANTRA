@@ -95,13 +95,16 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
     /// a value knob: its offset; a switch: 0 / 1, or nil = the preset alone
     func override(_ p: Param, _ v: Double?) {
         guard ready else { return }
+        Recorder.shared.log("ov", ["key": p.key, "v": v.map { $0 as Any } ?? NSNull()])      // VJ4
         run("vj.ov(\(Stage.quote(p.key)), \(v.map { String($0) } ?? "null"))")
     }
     func preset(_ x: String, blend: Double = 2) {
         let arg = x == "next" || x == "prev" ? Stage.quote(x) : (Int(x).map(String.init) ?? Stage.quote(x))
+        let asked = Recorder.shared.now                                  // VJ4: the sound clock when it was asked
         js("vj.preset(\(arg), \(blend))") { [weak self] s in
             guard let j = Stage.obj(s) else { return }
             self?.readPreset(j)
+            Recorder.shared.log("preset", ["name": VJ.shared.preset, "blend": blend], at: asked)
             for p in VJ.shared.hooked { self?.override(p, Stage.currentOverride(p)) }
         }
     }

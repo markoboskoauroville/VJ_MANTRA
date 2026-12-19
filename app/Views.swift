@@ -120,6 +120,7 @@ struct TopBar: View {
                     .foregroundStyle(stage.live ? Color.black : Color.white)
             }.buttonStyle(.plain).disabled(NSScreen.screens.count < 2 && !stage.live)
                 .help(NSScreen.screens.count < 2 ? "LIVE needs a second display" : "The stage full screen on the other display")
+            RecButton()                                               // VJ4 (Recorder.swift)
             LayersButton()                                            // VJ8 (Layers.swift)
             SkinButton()
         }

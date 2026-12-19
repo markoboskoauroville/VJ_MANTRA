@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>VJ Mantra · take render</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="out"></canvas>
+<script src="vendor/butterchurn.min.js"></script>
+<script src="vendor/butterchurnPresets.min.js"></script>
+<script>window.BCP_BASE = window.butterchurnPresets;</script>
+<script src="vendor/butterchurnPresetsExtra.min.js"></script>
+<script>window.BCP_EXTRA = window.butterchurnPresetsExtra;</script>
+<script src="vendor/butterchurnPresetsExtra2.min.js"></script>
+<script src="vendor/butterchurnPresetsMD1.min.js"></script>
+<script src="hook.js"></script>
+<script>
+// VJ Mantra take render (VJ4, 19.12.2026): a take (take.json + take.wav, written by the app's recorder) drawn OFFLINE at exactly
+// 1/25 s per frame. Driven by VJ_MANTRA_PRIVATE tools/take_render.py (headless Chrome on the Mac's GPU, a server on 127.0.0.1).
+// The same hook module as the stage (hook.js), the same preset table; Math.random is seeded, so the same take gives the same
+// film. The sound clock IS the take's clock: an event at t seconds is applied before the first frame whose time k/25 >= t, and
+// every frame gets the 1024 samples that end at k/25 s (as the live stage got the last 1024 samples), times the gain.
+//   ?take=/take/take.json&wav=/take/take.wav&w=3840&h=2160[&from=0][&frames=N]      film: every frame posted raw RGBA
+//   ?check=1&w=640&h=360&n=60&wav=...&presets=all|a|b|c[&seed=7]                    repeatability: per preset the hash of n frames
+"use strict";
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const post = (p, b) => fetch(p, { method: 'POST', body: b }).then(r => r.ok).catch(() => false);
+  window.onerror = (m, f, l) => { post('/fail', 'js: ' + m + ' @' + l); };
+  try {
+    const W = +q.get('w') || 1920, H = +q.get('h') || 1080, FPS = +q.get('fps') || 25, SEED = +q.get('seed') || 7;
+    const check = q.get('check') === '1';
+    const out = document.getElementById('out'); out.width = W; out.height = H;
+    const octx = out.getContext('2d', { willReadFrequently: true });
+    let glc = document.createElement('canvas'); glc.width = W; glc.height = H;
+    const BC = window.butterchurn.default || window.butterchurn;
+    const pk = o => o ? (o.default || o).getPresets() : {};
+    const ALL = Object.assign({}, pk(window.butterchurnPresetsMD1), pk(window.butterchurnPresetsExtra2), pk(window.BCP_EXTRA || window.butterchurnPresetsExtra), pk(window.BCP_BASE));
+    const NAMES = Object.keys(ALL).sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1);
+    window.OV = {}; window.SW = {}; window.OUT = {};
+    const seed = () => { let x = SEED; Math.random = () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296; }; };
+
+    // the take (or, for the check, only its sound and the param list)
+    const take = q.get('take') ? await (await fetch(q.get('take'))).json() : { params: [], events: [], rate: 48000 };
+    const wb = new DataView(await (await fetch(q.get('wav') || '/take/take.wav')).arrayBuffer());
+    const RATE = take.rate || wb.getUint32(24, true), NS = (wb.byteLength - 44) >> 2;     // our own 44-byte header, int16 stereo
+    const smp = (i, ch) => wb.getInt16(44 + i * 4 + ch * 2, true) / 32768;
+    const params = VJHook.setParams(take.params && take.params.length ? take.params : JSON.parse(q.get('params') || '[]'));
+    for (const p of params) if (p.name) { if (p.kind === 'b') SW[p.name] = null; else OV[p.name] = 0; }
+    const L = new Uint8Array(1024), R = new Uint8Array(1024), M = new Uint8Array(1024);
+    let gain = take.gain == null ? 1 : take.gain;
+    const fill = k => {                                   // the 1024 samples ending at frame k's time, as butterchurn's time bytes
+      const end = Math.floor(k / FPS * RATE);
+      for (let i = 0; i < 1024; i++) {
+        const s = end - 1024 + i, l = s >= 0 && s < NS ? smp(s, 0) : 0, r = s >= 0 && s < NS ? smp(s, 1) : 0;
+        L[i] = Math.max(0, Math.min(255, Math.round(l * gain * 128 + 128)));
+        R[i] = Math.max(0, Math.min(255, Math.round(r * gain * 128 + 128)));
+        M[i] = (L[i] + R[i]) >> 1;
+      }
+    };
+    const actx = new AudioContext();
+    let viz = null;
+    const makeViz = () => {
+      if (viz) { try { glc.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); } catch (e) {} }
+      glc = document.createElement('canvas'); glc.width = W; glc.height = H;   // a fresh context per start, as a take starts on a fresh page
+      seed();
+      viz = BC.createVisualizer(actx, glc, { width: W, height: H, pixelRatio: 1, textureRatio: 1 });
+    };
+    const apply = e => {
+      if (e.ev === 'ov') { const p = params.find(x => x.key === e.key); if (p && p.name) { if (p.kind === 'b') SW[p.name] = e.v; else OV[p.name] = e.v == null ? 0 : e.v; } }
+      else if (e.ev === 'gain') gain = e.v;
+      else if (e.ev === 'preset') {
+        if (!ALL[e.name]) throw new Error('no preset ' + e.name);
+        viz.loadPreset(VJHook.hooked(ALL[e.name]), e.blend == null ? 0 : e.blend);
+      }
+      // layer events are in the take (the app's LAYERS), not drawn offline yet: reported once at the end
+    };
+    // readback: straight from the GL default framebuffer right after render (no 2D canvas copy: 3x faster); rows come bottom-up,
+    // take_render.py flips them with ffmpeg's vflip
+    let rb = null;
+    const readback = () => {
+      const gl = glc.getContext('webgl2');
+      if (!rb || rb.length !== W * H * 4) rb = new Uint8Array(W * H * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, rb);
+      return rb;
+    };
+    const fnv = (px, h) => { for (let i = 0; i < px.length; i += 5) h = Math.imul(h ^ px[i], 16777619) >>> 0; return h; };
+
+    if (check) {                                          // repeatability: every preset, a fresh visualizer, n frames, one hash each
+      const n = +q.get('n') || 60;
+      const want = q.get('presets') === 'all' || !q.get('presets') ? NAMES : q.get('presets').split('|');
+      const res = [];
+      for (const name of want) {
+        if (!ALL[name]) { res.push({ name, error: 'no such preset' }); continue; }
+        makeViz(); gain = 1;
+        viz.loadPreset(VJHook.hooked(ALL[name]), 0);
+        let h = 2166136261, mean = 0;
+        for (let k = 0; k < n; k++) {
+          fill(k);
+          viz.render({ audioLevels: { timeByteArray: M, timeByteArrayL: L, timeByteArrayR: R }, elapsedTime: 1 / FPS });
+          const px = readback();
+          h = fnv(px, h);
+          if (k === n - 1) { let s = 0; for (let i = 0; i < px.length; i += 4 * 97) s += px[i] + px[i + 1] + px[i + 2]; mean = s / (px.length / (4 * 97)) / 3; }
+        }
+        res.push({ name, hash: h.toString(16), mean: Math.round(mean * 10) / 10 });
+        if (res.length % 25 === 0) post('/log', JSON.stringify({ checked: res.length, of: want.length }));
+      }
+      await post('/done', JSON.stringify({ check: res }));
+      return;
+    }
+
+    // the film
+    const ev = take.events.map((e, i) => Object.assign({ i }, e)).sort((a, b) => a.t - b.t || a.i - b.i);
+    let total = Math.floor(NS / RATE * FPS);
+    if (q.get('frames')) total = Math.min(total, +q.get('frames'));
+    const from = +q.get('from') || 0;
+    if (!ev.some(e => e.ev === 'preset')) { await post('/fail', 'the take has no preset event'); return; }
+    makeViz();
+    let ei = 0, layers = 0;
+    // frames travel over a WebSocket when ?ws=PORT is given (fetch POST of a 33 MB 4K frame took 2.5 s in headless Chrome; the socket
+    // keeps order, so the server needs no re-ordering); backpressure by bufferedAmount
+    let sock = null;
+    if (q.get('ws')) {
+      sock = new WebSocket('ws://127.0.0.1:' + q.get('ws'));
+      sock.binaryType = 'arraybuffer';
+      await new Promise((res, rej) => { sock.onopen = res; sock.onerror = () => rej(new Error('no frame socket')); });
+    }
+    const sendFrame = async (k, px) => {
+      if (!sock) return post('/frame?k=' + k, px);
+      while (sock.bufferedAmount > 1.2e8) await new Promise(r => setTimeout(r, 2));
+      sock.send(px.slice());
+      return true;
+    };
+    const inflight = [], prof = { r: 0, rb: 0, n: 0, post: 0, wait: 0 };
+    const t0 = performance.now();
+    for (let k = 0; k < total; k++) {
+      const t = k / FPS;
+      while (ei < ev.length && ev[ei].t <= t + 1e-9) { if (ev[ei].ev === 'layer') layers++; else apply(ev[ei]); ei++; }
+      fill(k);
+      const tr0 = performance.now();
+      viz.render({ audioLevels: { timeByteArray: M, timeByteArrayL: L, timeByteArrayR: R }, elapsedTime: 1 / FPS });
+      const tr1 = performance.now();
+      if (k < from) continue;
+      const px = readback();
+      const tr2 = performance.now(); prof.r += tr1 - tr0; prof.rb += tr2 - tr1; prof.n++;
+      const tp0 = performance.now();
+      inflight.push(sendFrame(k, px));
+      const tp1 = performance.now();
+      if (inflight.length >= 4 && !(await inflight.shift())) return;
+      prof.post += tp1 - tp0; prof.wait += performance.now() - tp1;
+      if (k % 50 === 49) post('/log', JSON.stringify({ k: k + 1, of: total, fps: (k + 1 - from) / ((performance.now() - t0) / 1000), ms_render: Math.round(prof.r / prof.n), ms_readback: Math.round(prof.rb / prof.n), ms_postcall: Math.round(prof.post / prof.n), ms_wait: Math.round(prof.wait / prof.n) }));
+    }
+    for (const f of inflight) if (!(await f)) return;
+    await post('/log', 'loop ended, socket buffered ' + (sock ? sock.bufferedAmount : 0));
+    if (sock) { while (sock.bufferedAmount > 0) await new Promise(r => setTimeout(r, 5)); sock.close(); }
+    await post('/done', JSON.stringify({ frames: total - from, secs: (performance.now() - t0) / 1000, layer_events_not_drawn: layers }));
+  } catch (e) { post('/fail', 'js: ' + e + ' ' + e.stack); }
+})();
+</script>
+</body></html>

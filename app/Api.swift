@@ -93,7 +93,7 @@ final class Api {
         var s = VJ.shared.stateJSON()
         s["ok"] = true; s["app"] = APP_NAME; s["version"] = VERSION; s["engine"] = "milkdrop"
         s["fps"] = Stage.shared.fps; s["live"] = Stage.shared.live; s["unresolved"] = Stage.shared.unresolved
-        s["recording"] = false; s["audio"] = Audio.shared.json
+        s["recording"] = Recorder.shared.json; s["audio"] = Audio.shared.json
         s["layers"] = Layers.shared.json
         s["e16"] = ["state": E16Link.shared.state, "connected": E16Link.shared.connected, "holder": E16Owner.holderName() ?? ""]
         return s
@@ -125,7 +125,7 @@ final class Api {
                 "POST /live": "{on: true|false} the stage full screen on the other display",
                 "POST /engine": "{engine: 'milkdrop'} (pattern: the VJ5 web module is not in the app yet: 501)",
                 "POST /mutate": "(pattern engine, not in the app yet: 501)",
-                "POST /record": "(VJ4, not yet)",
+                "POST /record": "{on: true|false, name?} a take: take.wav + take.json (every knob move, preset change, gain, layer change on the sound clock) in /Volumes/EXT_1TB/VJ_MANTRA/takes/<stamp>; render it with tools/take_render.py. GET /record: the state",
             ]])
         case ("GET", "/state"): return json(state())
         case ("GET", "/params"): return json(["ok": true, "live_pages": VJ.livePages, "pages": vj.paramsJSON()])
@@ -210,8 +210,13 @@ final class Api {
             let e = (r.body["engine"] as? String) ?? (r.body["name"] as? String) ?? ""
             if e == "milkdrop" { return json(state()) }
             return fail("engine 'milkdrop' only: the pattern engine (VJ5 web module) is not in the app yet", 501)
-        case ("POST", "/record"), ("POST", "/mutate"):
-            return fail("not in v1: VJ4 (record), VJ5 (pattern engine, mutate)", 501)
+        case ("POST", "/record"):
+            let want = (r.body["on"] as? Bool) ?? !Recorder.shared.recording
+            if want { if let e = Recorder.shared.start(name: r.body["name"] as? String) { return fail(e) } ; return json(["ok": true, "recording": Recorder.shared.json]) }
+            return json(Recorder.shared.stop())
+        case ("GET", "/record"): return json(["ok": true, "recording": Recorder.shared.json])
+        case ("POST", "/mutate"):
+            return fail("not in the app yet: VJ5 (pattern engine, mutate)", 501)
         case (_, let p) where p.hasPrefix("/layers"):              // VJ8 (agentqueue120): Layers.swift answers its own route
             return Layers.shared.route(r.method, r.path, r.body).map { json($0) } ?? fail("unknown layers route; GET /layers", 404)
         default: return fail("unknown route; GET / lists them", 404)

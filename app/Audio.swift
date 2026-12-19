@@ -48,7 +48,7 @@ final class Audio: ObservableObject {
     /// "dev:<uid>" or "app:<bundle id>"
     @Published private(set) var source = ""
     @Published private(set) var output = ""            // output device uid, "" = none
-    @Published var gain: Double = UserDefaults.standard.object(forKey: "gain") as? Double ?? 1 { didSet { UserDefaults.standard.set(gain, forKey: "gain") } }
+    @Published var gain: Double = UserDefaults.standard.object(forKey: "gain") as? Double ?? 1 { didSet { UserDefaults.standard.set(gain, forKey: "gain"); Recorder.shared.log("gain", ["v": gain]) } }
     @Published var through: Double = UserDefaults.standard.object(forKey: "through") as? Double ?? 1 {
         didSet { UserDefaults.standard.set(through, forKey: "through"); outEngine?.mainMixerNode.outputVolume = Float(through) }
     }
@@ -175,6 +175,7 @@ final class Audio: ObservableObject {
     /// the input's thread: into the ring (for the output) and the scope (for the stage)
     private func take(_ l: UnsafePointer<Float>, _ r: UnsafePointer<Float>, _ n: Int) {
         ring.write(l, r, n)
+        Recorder.shared.feed(l, r, n)                    // VJ4: the take's sound (raw, before the gain)
         os_unfair_lock_lock(&scopeLock)
         var p: Float = 0
         for i in 0..<n { scopeL[scopeW] = l[i]; scopeR[scopeW] = r[i]; scopeW = (scopeW + 1) & 1023; p = max(p, abs(l[i]), abs(r[i])) }
