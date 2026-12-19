@@ -83,7 +83,7 @@ final class VJ: ObservableObject {
 
     // MARK: changes (every path comes here: the E16, the screen, the API)
     func turn(knob: Int, steps: Int, source: String) {
-        if knob == 15 { goPage(page + (steps > 0 ? 1 : -1)); return }
+        if knob == 15 { stepPreset(steps > 0 ? 1 : -1, source: source); return }
         guard let p = current?.knobs[knob] else { return }
         lastSource = source
         if p.isSwitch {                                         // a switch turned: clockwise on, counter-clockwise off
@@ -99,7 +99,7 @@ final class VJ: ObservableObject {
         changed()
     }
     func push(knob: Int, source: String) {
-        if knob == 15 { goPage(0); return }
+        if knob == 15 { return }                                  // v1 (Marko, 18:25): knob 16 is the visualization; its push does nothing
         guard let p = current?.knobs[knob] else { return }
         toggle(p, source: source)
     }
@@ -126,6 +126,27 @@ final class VJ: ObservableObject {
     }
     func clear(_ p: Param) { sw[p.key] = nil; Stage.shared.override(p, nil); changed() }
     private func setSwitch(_ p: Param, _ v: Double) { sw[p.key] = v; live[p.key] = v; Stage.shared.override(p, v); changed() }
+    /// knob 16 (Marko, 19.12.2026 18:25: "encoder 16 steps between visualizations", no parameter pages): one preset per message
+    /// from the device, the clicks of a fast turn gathered for 150 ms and loaded once (never 20 presets loading in a row)
+    private var presetAcc = 0
+    private var presetWork: DispatchWorkItem?
+    func stepPreset(_ d: Int, source: String) {
+        lastSource = source
+        let n = max(1, presetCount)
+        presetAcc += d
+        let target = ((presetIx + presetAcc) % n + n) % n
+        let names = Stage.shared.names
+        flash = (names.indices.contains(target) ? names[target] : "VIS \(target + 1)", Date())
+        presetWork?.cancel()
+        let w = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.presetAcc = 0
+            Stage.shared.preset(String(target), blend: 1.5)
+        }
+        presetWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: w)
+        changed()
+    }
     func goPage(_ n: Int) {
         let count = max(1, min(VJ.livePages, pages.count))
         page = ((n % count) + count) % count

@@ -100,10 +100,9 @@ final class E16Link: ObservableObject {
             labels.append(p.label)
             rs.append(ring(vj.isOn(p) ? col : E16Link.dim(col), vj.amount(p)))
         }
-        let pages = max(1, min(VJ.livePages, vj.pages.count))
-        labels.append("P\(vj.page + 1)")
-        rs.append(ring([127, 0, 0], pages > 1 ? Double(vj.page) / Double(pages - 1) : 1))
-        var title = "P\(vj.page + 1) \(pg?.name ?? "")"
+        labels.append("VIS")                                     // knob 16: the visualization (preset), ring = where in the list
+        rs.append(ring([127, 0, 0], vj.presetCount > 1 ? Double(vj.presetIx) / Double(vj.presetCount - 1) : 1))
+        var title = pg?.name ?? ""
         if let f = vj.flash, Date().timeIntervalSince(f.1) < 1 { title = f.0 }
         return Look(name: "vj", title: E16Link.title(title), labels: labels, rings: rs)
     }

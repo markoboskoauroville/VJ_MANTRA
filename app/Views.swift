@@ -11,6 +11,7 @@ struct MainView: View {
     @ObservedObject var audio = Audio.shared
     @ObservedObject var e16 = E16Link.shared
     @ObservedObject var skins = SkinStore.shared
+    @ObservedObject var ui = UIState.shared
     @State private var lastMove = Date()
     @State private var faded = false
     private let fadeTimer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
@@ -35,6 +36,10 @@ struct MainView: View {
             }
             .opacity(faded ? 0.08 : 1)
             .animation(.easeInOut(duration: 0.6), value: faded)
+            if ui.search { SearchOverlay() }
+        }
+        .background {
+            Button("") { ui.search = true }.keyboardShortcut("f", modifiers: .command).hidden()
         }
         .onContinuousHover { _ in lastMove = Date(); faded = false }
         .onChange(of: vj.handAt) { _, _ in lastMove = Date(); faded = false }      // a turn on the E16 shows the on-screen E16
@@ -74,9 +79,9 @@ struct TopBar: View {
             Text("v\(VERSION)").font(.system(size: 11, weight: .semibold)).foregroundStyle(sk.dim)
             Divider().frame(height: 22)
             Button { Stage.shared.preset("prev") } label: { Image(systemName: "chevron.left") }.buttonStyle(.plain)
-            Text(vj.preset.isEmpty ? "…" : vj.preset).font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.middle)
-                .frame(width: 280, alignment: .leading).foregroundStyle(sk.ink)
-                .help("Preset \(vj.presetIx + 1) of \(vj.presetCount)")
+            PresetMenu()
+            Button { UIState.shared.search = true } label: { Image(systemName: "magnifyingglass") }.buttonStyle(.plain)
+                .help("Search the visualizations (⌘F)")
             Button { Stage.shared.preset("next") } label: { Image(systemName: "chevron.right") }.buttonStyle(.plain)
             Divider().frame(height: 22)
             Menu {
@@ -133,10 +138,12 @@ struct E16Face: View {
     @ObservedObject var vj = VJ.shared
     @ObservedObject var e16 = E16Link.shared
     @ObservedObject var light = E16Light.shared
+    @State private var hovered: Int?
     var body: some View {
         let look = e16.look()
         let pg = vj.current
         VStack(alignment: .leading, spacing: 8) {
+            if let h = hovered { KnobHelp(index: h, param: h < 15 ? pg?.knobs[h] : nil) }
             // the OLED: the title line, white on black, as the device has it
             Text(look.title).font(.system(size: 13, weight: .bold, design: .monospaced))
                 .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 4)
@@ -149,6 +156,7 @@ struct E16Face: View {
                             let i = row * 4 + col
                             KnobCell(index: i, ring: look.rings[i], label: look.labels[i],
                                      param: i < 15 ? pg?.knobs[i] : nil, colour: i == 15 ? [127, 0, 0] : (pg?.colour ?? [80, 80, 80]))
+                                .onHover { inside in if inside { hovered = i } else if hovered == i { hovered = nil } }
                         }
                     }
                 }
@@ -182,7 +190,7 @@ struct KnobCell: View {
             }
             .frame(width: 50, height: 50)
             Text(label.isEmpty ? " " : label).font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(on ? .white : .white.opacity(0.45))
-            Text(param.map { VJ.fmt(vj.value($0), $0) } ?? (index == 15 ? "PAGE" : " "))
+            Text(param.map { VJ.fmt(vj.value($0), $0) } ?? (index == 15 ? "\(vj.presetIx + 1)/\(vj.presetCount)" : " "))
                 .font(.system(size: 9).monospacedDigit()).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
         }
         .frame(width: 72)
@@ -197,6 +205,121 @@ struct KnobCell: View {
                 E16Link.shared.inject([0xB0, UInt8(index + 1), v])
             }
         }.onEnded { _ in dragAcc = 0 })
-        .help(param.map { "\($0.label): \($0.what) (\($0.lo)…\($0.hi)). Click: on / off. Drag up / down: turn." } ?? (index == 15 ? "Page: click = page 1" : ""))
     }
+}
+
+/// shared window state (the search overlay)
+final class UIState: ObservableObject {
+    static let shared = UIState()
+    @Published var search = false
+}
+
+/// THE VISUALIZATION DROPDOWN (Marko, 19.12.2026 18:25): the name opens a flat menu of every visualization, the AAM menu module
+/// (Outputs.swift DefaultOutMenu: Menu, borderless, a checkmark on the one playing)
+struct PresetMenu: View {
+    @ObservedObject var vj = VJ.shared
+    var body: some View {
+        Menu {
+            ForEach(Array(Stage.shared.names.enumerated()), id: \.offset) { i, n in
+                Button { Stage.shared.preset(String(i)) } label: { if i == vj.presetIx { Label(n, systemImage: "checkmark") } else { Text(n) } }
+            }
+        } label: {
+            Text(vj.preset.isEmpty ? "…" : vj.preset).font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+        }
+        .menuStyle(.borderlessButton).frame(width: 300, alignment: .leading)
+        .help("Visualization \(vj.presetIx + 1) of \(vj.presetCount). Click: choose another. Knob 16 on the E16 steps through them.")
+    }
+}
+
+/// THE SEARCH (Marko, 18:25): half transparent over the whole picture, every visualization in columns, the list narrows as he types;
+/// click or Enter loads (Enter: the first one shown), Escape closes
+struct SearchOverlay: View {
+    @ObservedObject var ui = UIState.shared
+    @ObservedObject var vj = VJ.shared
+    @State private var q = ""
+    @FocusState private var focused: Bool
+    var body: some View {
+        let names = Array(Stage.shared.names.enumerated())
+        let words = q.lowercased().split(separator: " ").map(String.init)
+        let shown = words.isEmpty ? names : names.filter { n in words.allSatisfy { n.element.lowercased().contains($0) } }
+        ZStack {
+            Color.black.opacity(0.62).ignoresSafeArea().onTapGesture { ui.search = false }
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.white.opacity(0.7))
+                    TextField("Search the visualizations", text: $q)
+                        .textFieldStyle(.plain).font(.system(size: 20, weight: .medium)).foregroundStyle(.white)
+                        .focused($focused)
+                        .onSubmit { if let f = shown.first { load(f.offset) } }
+                        .onKeyPress(.escape) { ui.search = false; return .handled }
+                    Text("\(shown.count) of \(names.count)").font(.system(size: 12).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
+                    Button { ui.search = false } label: { Image(systemName: "xmark") }.buttonStyle(.plain).keyboardShortcut(.cancelAction)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 4) {
+                        ForEach(shown, id: \.offset) { i, n in
+                            Button { load(i) } label: {
+                                Text(n).font(.system(size: 12, weight: i == vj.presetIx ? .bold : .regular)).lineLimit(1).truncationMode(.middle)
+                                    .foregroundStyle(i == vj.presetIx ? Color(red: 1, green: 0.6, blue: 0.2) : .white.opacity(0.9))
+                                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 3).padding(.horizontal, 6)
+                                    .contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .padding(40)
+        }
+        .onAppear { focused = true }
+    }
+    private func load(_ i: Int) { Stage.shared.preset(String(i)); ui.search = false }
+}
+
+/// THE HOVER HELP (Marko, 18:25: "what does CX mean ... this is very complex, I don't know what is going on"): the full name, what
+/// it does to the picture in plain words, the range and the value now, and what the hand does
+struct KnobHelp: View {
+    let index: Int
+    let param: Param?
+    @ObservedObject var vj = VJ.shared
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            if let p = param {
+                let w = KnobHelp.words[p.key]
+                Text(w?.0 ?? p.label).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                Text(w?.1 ?? p.what).font(.system(size: 12)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                Text(p.isSwitch ? "Now: \(VJ.fmt(vj.value(p), p))  ·  on or off"
+                     : "Now: \(VJ.fmt(vj.value(p), p))  ·  range \(VJ.fmt(p.lo, p)) to \(VJ.fmt(p.hi, p))  ·  \(vj.isOn(p) ? "your knob is ON (added to the visualization)" : "your knob is OFF (the visualization alone)")")
+                    .font(.system(size: 11).monospacedDigit()).foregroundStyle(.white.opacity(0.65))
+                Text(p.isSwitch ? "Click or push: switch it. Turn right: on, left: off." : "Turn (or drag up / down): change it. Click or push: your change on / off.")
+                    .font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+            } else if index == 15 {
+                Text("Visualization").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                Text("Turn to step to the next or previous visualization (the picture program). The name is at the top; the search (⌘F) finds one by name.")
+                    .font(.system(size: 12)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                Text("Now: \(vj.presetIx + 1) of \(vj.presetCount)  ·  \(vj.preset)").font(.system(size: 11)).foregroundStyle(.white.opacity(0.65)).lineLimit(2)
+            }
+        }
+        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
+    }
+    /// full name and what it does to the picture, in plain words (page 1, MOTION)
+    static let words: [String: (String, String)] = [
+        "zoom": ("Zoom", "Flies into the picture (above 1) or out of it (below 1). Every frame the old picture is scaled by this, so a little goes a long way."),
+        "fZoomExponent": ("Zoom curve", "How the zoom bends from the middle to the edges: above 1 the edges rush more than the centre, below 1 the centre rushes more."),
+        "rot": ("Rotation", "Turns the picture a little every frame: right of 0 clockwise, left of 0 counter-clockwise. Makes it spin."),
+        "warp": ("Warp amount", "How much the picture wobbles and melts like liquid. 0 = still and sharp."),
+        "fWarpAnimSpeed": ("Warp speed", "How fast the liquid wobble moves."),
+        "fWarpScale": ("Warp size", "The size of the wobbles: small = fine ripples, large = big slow waves."),
+        "cx": ("Centre, left-right", "Where the middle of the zoom and the rotation is, across the picture: 0 = left edge, 0.5 = centre, 1 = right edge."),
+        "cy": ("Centre, up-down", "Where the middle of the zoom and the rotation is, up and down: 0 = top, 0.5 = centre, 1 = bottom."),
+        "dx": ("Drift left-right", "Slides the whole picture sideways a little every frame, so it streams left or right."),
+        "dy": ("Drift up-down", "Slides the whole picture up or down a little every frame, so it streams like rising smoke or rain."),
+        "sx": ("Stretch left-right", "Stretches (above 1) or squeezes (below 1) the picture sideways every frame."),
+        "sy": ("Stretch up-down", "Stretches (above 1) or squeezes (below 1) the picture up and down every frame."),
+        "fDecay": ("Trails (fade)", "How long the old pictures stay: 1 = they never fade (long glowing trails), lower = they fade quickly (clean, dark)."),
+        "fGammaAdj": ("Brightness", "Brightness of the final picture: higher = brighter, washed light; lower = darker."),
+        "bTexWrap": ("Wrap at the edges", "On: what leaves one edge comes back at the other (tiles). Off: the edges smear outwards."),
+    ]
 }
