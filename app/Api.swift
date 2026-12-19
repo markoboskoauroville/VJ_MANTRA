@@ -111,6 +111,9 @@ final class Api {
                 "POST /toggle": "{id | knob} the knob on / off (a switch: flips)",
                 "POST /clear": "{id | knob} back to the preset's own value (offset forgotten, knob off, switch let go): the double click",
                 "POST /page": "no pages since VJ3 (Marko 18:25): answers the one set of 15",
+                "GET /library": "favourites (names), history (last 50, newest first), where back/forward stands",
+                "POST /favourite": "{name?: '...' (default: the one playing), on?: true|false (default: flip)}",
+                "POST /history": "{step: -1 (back) | 1 (forward)}",
                 "POST /search": "{do: 'open'|'close'|'load'} | {move: n} | {query: '...'}: the search overlay (knob 16 PUSH opens it)",
                 "POST /preset": "{name: '...' | 'next' | 'prev' | index: n, blend?: seconds}",
                 "POST /e16": "{turn: knob 1-16, steps: n} | {push: knob 1-16}: the same path as the hardware (16 turn = visualization or, search open, the selection; 16 push = search open / load)",
@@ -173,8 +176,21 @@ final class Api {
         case ("POST", "/live"):
             Stage.shared.setLive((r.body["on"] as? Bool) ?? !Stage.shared.live)
             return json(["ok": true, "live": Stage.shared.live, "screens": NSScreen.screens.count])
+        case ("GET", "/library"): var j = Library.shared.json; j["ok"] = true; return json(j)
+        case ("POST", "/favourite"):
+            let lib = Library.shared, n = (r.body["name"] as? String) ?? vj.preset
+            guard Stage.shared.names.contains(n) else { return fail("no such visualization; GET /presets") }
+            if let on = r.body["on"] as? Bool { lib.setFavourite(n, on) } else { lib.toggleFavourite(n) }
+            var j = lib.json; j["ok"] = true; j["name"] = n; j["favourite"] = lib.isFavourite(n); return json(j)
+        case ("POST", "/history"):
+            let s = (r.body["step"] as? NSNumber)?.intValue ?? -1
+            let to = Library.shared.walk(s)
+            var j = Library.shared.json; j["ok"] = to != nil; j["to"] = to ?? ""; return json(j)
         case ("POST", "/search"):
             let ui = UIState.shared
+            if let f = (r.body["filter"] as? String).flatMap({ s in BrowseFilter.allCases.first { $0.rawValue.lowercased() == s.lowercased() } }) {
+                if !ui.search { ui.open() }; ui.filter = f; ui.filtered()
+            }
             if let q = r.body["query"] as? String { if !ui.search { ui.open() }; ui.query = q; ui.filtered() }
             if let m = (r.body["move"] as? NSNumber)?.intValue { if !ui.search { ui.open() }; ui.move(by: m) }
             switch r.body["do"] as? String ?? "" {
@@ -185,7 +201,7 @@ final class Api {
             }
             vj.touch(source: "api")
             let n = Stage.shared.names
-            return json(["ok": true, "open": ui.search, "query": ui.query, "shown": ui.shown.count,
+            return json(["ok": true, "open": ui.search, "query": ui.query, "filter": ui.filter.rawValue, "shown": ui.shown.count,
                          "selected": ui.selected.map { n.indices.contains($0) ? n[$0] : "" } ?? "", "preset": vj.preset])
         case ("POST", "/engine"):
             let e = (r.body["engine"] as? String) ?? (r.body["name"] as? String) ?? ""

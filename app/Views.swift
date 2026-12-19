@@ -83,6 +83,7 @@ struct TopBar: View {
             Button { UIState.shared.open() } label: { Image(systemName: "magnifyingglass") }.buttonStyle(.plain)
                 .help("Search the visualizations (⌘F)")
             Button { Stage.shared.preset("next") } label: { Image(systemName: "chevron.right") }.buttonStyle(.plain)
+            HistoryArrows()
             Divider().frame(height: 22)
             Menu {
                 Section("Input device") {
@@ -175,6 +176,7 @@ struct KnobCell: View {
     let colour: [Int]
     @ObservedObject var vj = VJ.shared
     @State private var dragAcc: CGFloat = 0
+    @State private var dragging = false
     var body: some View {
         let on = index == 15 || (param.map { vj.isOn($0) } ?? false)
         let dim = param.map { vj.dimmed($0) } ?? false             // VJ3: Echo size / Echo mirror do nothing while Echo is 0
@@ -203,14 +205,22 @@ struct KnobCell: View {
         // Marko 18:50: played like an audio plugin (Mouse.swift): double click = the preset's own value, click = PUSH, drag up /
         // down = TURN (Shift = fine; knob 16 a visualization per 28 points), the wheel over it = TURN. The hardware's own path.
         .onHover { inside in if inside { KnobMouse.shared.hovered = index } else if KnobMouse.shared.hovered == index { KnobMouse.shared.hovered = nil } }
-        .onTapGesture(count: 2) { KnobMouse.reset(index) }
-        .onTapGesture(count: 1) { KnobMouse.push(index) }
-        .gesture(DragGesture(minimumDistance: 3).onChanged { g in
+        // ONE gesture (v3 test through the guard: with a tap gesture beside it SwiftUI took every drag for a click): under 3 points
+        // of movement = a click (PUSH); the second click of a double click = back to the preset's own value; more = TURN
+        .gesture(DragGesture(minimumDistance: 0).onChanged { g in
+            if !dragging, abs(g.translation.height) < 3 && abs(g.translation.width) < 3 { return }
+            dragging = true
             let px = KnobMouse.pxPerStep(knob: index, fine: NSEvent.modifierFlags.contains(.shift))
             let d = -g.translation.height - dragAcc
             let steps = Int(d / px)
             if steps != 0 { dragAcc += CGFloat(steps) * px; KnobMouse.turn(index, steps) }
-        }.onEnded { _ in dragAcc = 0 })
+        }.onEnded { _ in
+            if !dragging {
+                let n = NSApp.currentEvent?.clickCount ?? 1
+                if n >= 2 { if index < 15 { KnobMouse.reset(index) } } else { KnobMouse.push(index) }
+            }
+            dragging = false; dragAcc = 0
+        })
     }
 }
 
@@ -225,8 +235,10 @@ final class UIState: ObservableObject {
     @Published var search = false
     @Published var query = ""
     @Published var selected: Int?
+    /// VJ3 (Marko 19:05): All / Favourites / History (Browser.swift), the same in the search and the dropdown
+    @Published var filter: BrowseFilter = .all
     var shown: [(offset: Int, element: String)] {
-        let names = Array(Stage.shared.names.enumerated())
+        let names = Library.shared.list(filter)
         let words = query.lowercased().split(separator: " ").map(String.init)
         return words.isEmpty ? names : names.filter { n in words.allSatisfy { n.element.lowercased().contains($0) } }
     }
@@ -275,12 +287,18 @@ struct PresetMenu: View {
 struct PresetList: View {
     @Binding var open: Bool
     @ObservedObject var vj = VJ.shared
+    @ObservedObject var ui = UIState.shared
+    @ObservedObject var lib = Library.shared
     var body: some View {
+        VStack(spacing: 0) {
+        FilterPicker(filter: $ui.filter).padding(8)
         ScrollViewReader { sv in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(Stage.shared.names.enumerated()), id: \.offset) { i, n in
+                    ForEach(lib.list(ui.filter), id: \.offset) { i, n in
                         let now = i == vj.presetIx
+                        HStack(spacing: 0) {
+                        Star(name: n).padding(.leading, 6)
                         Button { Stage.shared.preset(String(i)); open = false } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).opacity(now ? 1 : 0)
@@ -290,13 +308,15 @@ struct PresetList: View {
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4).padding(.horizontal, 10)
                             .background(now ? Color.white.opacity(0.10) : Color.clear)
                             .contentShape(Rectangle())
-                        }.buttonStyle(.plain).id(i)
+                        }.buttonStyle(.plain)
+                        }.id(i)
                     }
                 }.padding(.vertical, 6)
             }
             .onAppear { DispatchQueue.main.async { sv.scrollTo(vj.presetIx, anchor: .center) } }
         }
-        .frame(width: 440, height: 560)
+        }
+        .frame(width: 460, height: 580)
         .background(Color(red: 0.07, green: 0.07, blue: 0.08))
     }
 }
@@ -305,6 +325,7 @@ struct PresetList: View {
 /// click or Enter loads (Enter: the first one shown), Escape closes
 struct SearchOverlay: View {
     @ObservedObject var ui = UIState.shared
+    @ObservedObject var lib = Library.shared                     // a star changed: the Favourites list follows
     @ObservedObject var vj = VJ.shared
     @FocusState private var focused: Bool
     var body: some View {
@@ -322,6 +343,7 @@ struct SearchOverlay: View {
                         .onKeyPress(.downArrow) { ui.move(by: 1); return .handled }
                         .onKeyPress(.upArrow) { ui.move(by: -1); return .handled }
                         .onChange(of: ui.query) { _, _ in ui.filtered() }
+                    FilterPicker(filter: $ui.filter).onChange(of: ui.filter) { _, _ in ui.filtered() }
                     Text("\(shown.count) of \(Stage.shared.names.count)").font(.system(size: 12).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
                     Button { ui.close() } label: { Image(systemName: "xmark") }.buttonStyle(.plain).keyboardShortcut(.cancelAction)
                 }
@@ -331,13 +353,16 @@ struct SearchOverlay: View {
                     ScrollView {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 4) {
                             ForEach(shown, id: \.offset) { i, n in
+                                HStack(spacing: 2) {
+                                Star(name: n)
                                 Button { ui.selected = i; ui.load() } label: {
                                     Text(n).font(.system(size: 12, weight: i == vj.presetIx ? .bold : .regular)).lineLimit(1).truncationMode(.middle)
                                         .foregroundStyle(i == vj.presetIx ? Color(red: 1, green: 0.6, blue: 0.2) : .white.opacity(0.9))
                                         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 3).padding(.horizontal, 6)
                                         .background(i == ui.selected ? Color.white.opacity(0.18) : Color.clear, in: RoundedRectangle(cornerRadius: 4))
                                         .contentShape(Rectangle())
-                                }.buttonStyle(.plain).id(i)
+                                }.buttonStyle(.plain)
+                                }.id(i)
                             }
                         }
                     }
@@ -395,4 +420,39 @@ struct KnobHelp: View {
         "fGammaAdj": ("Brightness", "Brightness of the final picture: higher = brighter, washed light; lower = darker."),
         "bTexWrap": ("Wrap at the edges", "On: what leaves one edge comes back at the other (tiles). Off: the edges smear outwards."),
     ]
+}
+
+// MARK: favourites and history in the browser (VJ3, Marko 19:05; the model is Browser.swift)
+/// the star on a name: click = favourite on / off (kept between starts)
+struct Star: View {
+    let name: String
+    @ObservedObject var lib = Library.shared
+    var body: some View {
+        let on = lib.isFavourite(name)
+        Button { lib.toggleFavourite(name) } label: {
+            Image(systemName: on ? "star.fill" : "star").font(.system(size: 11))
+                .foregroundStyle(on ? Color(red: 1, green: 0.78, blue: 0.2) : Color.white.opacity(0.35)).frame(width: 18, height: 18)
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).help(on ? "Favourite: click to remove" : "Add to favourites")
+    }
+}
+/// All / Favourites / History
+struct FilterPicker: View {
+    @Binding var filter: BrowseFilter
+    var body: some View {
+        Picker("", selection: $filter) { ForEach(BrowseFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+            .pickerStyle(.segmented).labelsHidden().frame(width: 260)
+    }
+}
+/// back / forward through the last 50 played (the history), as a browser does
+struct HistoryArrows: View {
+    @ObservedObject var lib = Library.shared
+    var body: some View {
+        HStack(spacing: 6) {
+            Button { lib.walk(-1) } label: { Image(systemName: "arrow.backward") }.buttonStyle(.plain).disabled(!lib.canBack)
+                .help("Back: the visualization played before")
+            Button { lib.walk(1) } label: { Image(systemName: "arrow.forward") }.buttonStyle(.plain).disabled(!lib.canForward)
+                .help("Forward: back to the newer one")
+        }.font(.system(size: 11, weight: .semibold))
+    }
 }

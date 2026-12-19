@@ -112,6 +112,7 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
         vj.presetIx = (j["ix"] as? NSNumber)?.intValue ?? 0
         vj.presetCount = (j["count"] as? NSNumber)?.intValue ?? 0
         UserDefaults.standard.set(name, forKey: "preset")
+        Library.shared.played(name)                                // VJ3: the history (Browser.swift)
     }
 
     // MARK: LIVE on the second display
