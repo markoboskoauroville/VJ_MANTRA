@@ -116,12 +116,26 @@ final class Audio: ObservableObject {
     }
 
     func setSource(_ s: String) {
-        stopIn()
+        audioQ.async { self.stopIn() }                   // every engine change on one queue, in order
         source = s; problem = ""
         UserDefaults.standard.set(s, forKey: "source")
-        if s.hasPrefix("dev:") { startDevice(String(s.dropFirst(4))) }
-        else if s.hasPrefix("app:") { startTap(String(s.dropFirst(4))) }
+        let go = { [weak self] in
+            guard let self else { return }
+            if s.hasPrefix("dev:") { self.audioQ.async { self.startDevice(String(s.dropFirst(4))) } }
+            else if s.hasPrefix("app:") { self.startTap(String(s.dropFirst(4))) }
+        }
+        // the input asks for the microphone first, never on the main thread (inputNode waits there for the answer: v1 hung)
+        guard s.hasPrefix("dev:") else { go(); return }
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: go()
+        case .notDetermined:
+            say("asking for the microphone (sound in)")
+            AVCaptureDevice.requestAccess(for: .audio) { ok in DispatchQueue.main.async { if ok { self.problem = ""; go() } else { self.say("microphone not allowed: System Settings > Privacy > Microphone") } } }
+        default: say("microphone not allowed: System Settings > Privacy > Microphone")
+        }
     }
+    private let audioQ = DispatchQueue(label: "vj.audio", qos: .userInitiated)
+    private func say(_ m: String) { DispatchQueue.main.async { self.problem = m } }
     private func stopIn() {
         if let e = inEngine { e.inputNode.removeTap(onBus: 0); e.stop() }
         inEngine = nil
@@ -129,29 +143,30 @@ final class Audio: ObservableObject {
         ring.clear()
     }
     private func startDevice(_ uid: String) {
-        guard let dev = Audio.device(uid, input: true) else { problem = "input not found"; return }
+        guard let dev = Audio.device(uid, input: true) else { say("input not found"); return }
         let e = AVAudioEngine()
         let inNode = e.inputNode
-        guard let au = inNode.audioUnit else { problem = "no input unit"; return }
+        guard let au = inNode.audioUnit else { say("no input unit"); return }
         var id = dev.id
         let st = AudioUnitSetProperty(au, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &id, UInt32(MemoryLayout<AudioDeviceID>.size))
-        guard st == noErr else { problem = "the input would not open (\(st))"; return }
+        guard st == noErr else { say("the input would not open (\(st))"); return }
         let fmt = inNode.outputFormat(forBus: 0)
-        guard fmt.sampleRate > 0, fmt.channelCount > 0 else { problem = "the input has no format (microphone permission?)"; return }
-        rate = fmt.sampleRate
+        guard fmt.sampleRate > 0, fmt.channelCount > 0 else { say("the input has no format (microphone permission?)"); return }
+        let r0 = fmt.sampleRate
+        rate = r0
         inNode.installTap(onBus: 0, bufferSize: 512, format: fmt) { [weak self] buf, _ in
             guard let self, let ch = buf.floatChannelData else { return }
             let n = Int(buf.frameLength)
             self.take(ch[0], buf.format.channelCount > 1 ? ch[1] : ch[0], n)
         }
-        do { try e.start(); inEngine = e } catch { problem = "the input would not start: \(error.localizedDescription)" }
+        do { try e.start(); inEngine = e } catch { say("the input would not start: \(error.localizedDescription)") }
         restartOut()
     }
     private func startTap(_ bundle: String) {
         let t = ProcTap { [weak self] l, r, n in self?.take(l, r, n) }
         tap = t
         Task {
-            do { try await t.start(bundle: bundle); await MainActor.run { self.rate = t.rate; self.restartOut() } }
+            do { try await t.start(bundle: bundle); self.audioQ.async { self.rate = t.rate; self.restartOut() } }
             catch { await MainActor.run { self.problem = error.localizedDescription } }
         }
     }
@@ -188,7 +203,7 @@ final class Audio: ObservableObject {
     func setOutput(_ uid: String) {
         output = uid
         UserDefaults.standard.set(uid, forKey: "output")
-        restartOut()
+        audioQ.async { self.restartOut() }
     }
     private func restartOut() {
         outEngine?.stop(); outEngine = nil
@@ -197,7 +212,7 @@ final class Audio: ObservableObject {
         guard let au = e.outputNode.audioUnit else { return }
         var id = dev.id
         guard AudioUnitSetProperty(au, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &id, UInt32(MemoryLayout<AudioDeviceID>.size)) == noErr else {
-            problem = "the output would not open"; return
+            say("the output would not open"); return
         }
         guard let fmt = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { return }
         let ring = self.ring
@@ -211,10 +226,10 @@ final class Audio: ObservableObject {
         e.attach(src)
         e.connect(src, to: e.mainMixerNode, format: fmt)
         e.mainMixerNode.outputVolume = Float(through)
-        do { try e.start(); outEngine = e } catch { problem = "the output would not start: \(error.localizedDescription)" }
+        do { try e.start(); outEngine = e } catch { say("the output would not start: \(error.localizedDescription)") }
     }
 
-    func stopAll() { stopIn(); outEngine?.stop(); outEngine = nil }
+    func stopAll() { audioQ.sync { self.stopIn(); self.outEngine?.stop(); self.outEngine = nil } }
     var json: [String: Any] {
         ["source": source, "source_name": sourceName, "output": output, "output_name": Audio.device(output, input: false)?.name ?? "",
          "gain": gain, "through": through, "level": level, "rate": rate, "problem": problem]

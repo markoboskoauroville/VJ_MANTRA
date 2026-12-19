@@ -29,9 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         E16Hub.shared.start(app: APP_NAME)
         _ = VJ.shared
         _ = Stage.shared
-        Audio.shared.startSaved()
-        E16Link.shared.start()
         Api.shared.start()
+        E16Link.shared.start()
+        DispatchQueue.main.async { Audio.shared.startSaved() }       // after the window: the sound may ask for the microphone
         Updater.checkAtStart()
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
