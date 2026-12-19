@@ -94,6 +94,7 @@ final class Api {
         s["ok"] = true; s["app"] = APP_NAME; s["version"] = VERSION; s["engine"] = "milkdrop"
         s["fps"] = Stage.shared.fps; s["live"] = Stage.shared.live; s["unresolved"] = Stage.shared.unresolved
         s["recording"] = false; s["audio"] = Audio.shared.json
+        s["layers"] = Layers.shared.json
         s["e16"] = ["state": E16Link.shared.state, "connected": E16Link.shared.connected, "holder": E16Owner.holderName() ?? ""]
         return s
     }
@@ -111,6 +112,8 @@ final class Api {
                 "POST /toggle": "{id | knob} the knob on / off (a switch: flips)",
                 "POST /clear": "{id | knob} back to the preset's own value (offset forgotten, knob off, switch let go): the double click",
                 "POST /page": "no pages since VJ3 (Marko 18:25): answers the one set of 15",
+                "GET /layers": "the layers (image, pattern, text): on, way milk|top, size, x, y, opacity, edge",
+                "POST /layers": "{layer: 'image'|'pattern'|'text', path?: file, on?, way?, size?, x?, y?, opacity?, edge?, text?, clear?: true}",
                 "GET /library": "favourites (names), history (last 50, newest first), where back/forward stands",
                 "POST /favourite": "{name?: '...' (default: the one playing), on?: true|false (default: flip)}",
                 "POST /history": "{step: -1 (back) | 1 (forward)}",
@@ -209,6 +212,8 @@ final class Api {
             return fail("engine 'milkdrop' only: the pattern engine (VJ5 web module) is not in the app yet", 501)
         case ("POST", "/record"), ("POST", "/mutate"):
             return fail("not in v1: VJ4 (record), VJ5 (pattern engine, mutate)", 501)
+        case (_, let p) where p.hasPrefix("/layers"):              // VJ8 (agentqueue120): Layers.swift answers its own route
+            return Layers.shared.route(r.method, r.path, r.body).map { json($0) } ?? fail("unknown layers route; GET /layers", 404)
         default: return fail("unknown route; GET / lists them", 404)
         }
     }
