@@ -39,7 +39,7 @@ struct MainView: View {
             if ui.search { SearchOverlay() }
         }
         .background {
-            Button("") { ui.search = true }.keyboardShortcut("f", modifiers: .command).hidden()
+            Button("") { ui.open() }.keyboardShortcut("f", modifiers: .command).hidden()
         }
         .onContinuousHover { _ in lastMove = Date(); faded = false }
         .onChange(of: vj.handAt) { _, _ in lastMove = Date(); faded = false }      // a turn on the E16 shows the on-screen E16
@@ -80,7 +80,7 @@ struct TopBar: View {
             Divider().frame(height: 22)
             Button { Stage.shared.preset("prev") } label: { Image(systemName: "chevron.left") }.buttonStyle(.plain)
             PresetMenu()
-            Button { UIState.shared.search = true } label: { Image(systemName: "magnifyingglass") }.buttonStyle(.plain)
+            Button { UIState.shared.open() } label: { Image(systemName: "magnifyingglass") }.buttonStyle(.plain)
                 .help("Search the visualizations (⌘F)")
             Button { Stage.shared.preset("next") } label: { Image(systemName: "chevron.right") }.buttonStyle(.plain)
             Divider().frame(height: 22)
@@ -208,10 +208,36 @@ struct KnobCell: View {
     }
 }
 
-/// shared window state (the search overlay)
+/// THE SEARCH OVERLAY's one door (for the screen, the E16 and the API; VJ3's tab calls these, 19.12.2026):
+///   UIState.shared.open()        show it (the filter empty, the selection on the visualization playing)
+///   UIState.shared.close()       hide it, nothing loaded
+///   UIState.shared.move(by: n)   the selection n places on in the list as filtered now (wraps); knob 16 turn while open
+///   UIState.shared.load()        load the selected one and close; knob 16 push while open (Enter does the same)
+/// State: search (open), query (the filter), selected (index into Stage.shared.names, nil = none shown), shown (the filtered list).
 final class UIState: ObservableObject {
     static let shared = UIState()
     @Published var search = false
+    @Published var query = ""
+    @Published var selected: Int?
+    var shown: [(offset: Int, element: String)] {
+        let names = Array(Stage.shared.names.enumerated())
+        let words = query.lowercased().split(separator: " ").map(String.init)
+        return words.isEmpty ? names : names.filter { n in words.allSatisfy { n.element.lowercased().contains($0) } }
+    }
+    func open() { query = ""; selected = VJ.shared.presetIx; search = true }
+    func close() { search = false }
+    func move(by n: Int) {
+        let list = shown
+        guard !list.isEmpty else { selected = nil; return }
+        let at = list.firstIndex { $0.offset == selected } ?? (n > 0 ? -1 : 0)
+        selected = list[((at + n) % list.count + list.count) % list.count].offset
+    }
+    func load() {
+        if let i = selected ?? shown.first?.offset { Stage.shared.preset(String(i)) }
+        search = false
+    }
+    /// the filter changed: the selection stays if it is still shown, else the first one shown
+    func filtered() { if !shown.contains(where: { $0.offset == selected }) { selected = shown.first?.offset } }
 }
 
 /// THE VISUALIZATION DROPDOWN (Marko, 19.12.2026 18:25): the name opens a flat menu of every visualization, the AAM menu module
@@ -236,45 +262,48 @@ struct PresetMenu: View {
 struct SearchOverlay: View {
     @ObservedObject var ui = UIState.shared
     @ObservedObject var vj = VJ.shared
-    @State private var q = ""
     @FocusState private var focused: Bool
     var body: some View {
-        let names = Array(Stage.shared.names.enumerated())
-        let words = q.lowercased().split(separator: " ").map(String.init)
-        let shown = words.isEmpty ? names : names.filter { n in words.allSatisfy { n.element.lowercased().contains($0) } }
+        let shown = ui.shown
         ZStack {
-            Color.black.opacity(0.62).ignoresSafeArea().onTapGesture { ui.search = false }
+            Color.black.opacity(0.62).ignoresSafeArea().onTapGesture { ui.close() }
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundStyle(.white.opacity(0.7))
-                    TextField("Search the visualizations", text: $q)
+                    TextField("Search the visualizations", text: $ui.query)
                         .textFieldStyle(.plain).font(.system(size: 20, weight: .medium)).foregroundStyle(.white)
                         .focused($focused)
-                        .onSubmit { if let f = shown.first { load(f.offset) } }
-                        .onKeyPress(.escape) { ui.search = false; return .handled }
-                    Text("\(shown.count) of \(names.count)").font(.system(size: 12).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
-                    Button { ui.search = false } label: { Image(systemName: "xmark") }.buttonStyle(.plain).keyboardShortcut(.cancelAction)
+                        .onSubmit { ui.load() }
+                        .onKeyPress(.escape) { ui.close(); return .handled }
+                        .onKeyPress(.downArrow) { ui.move(by: 1); return .handled }
+                        .onKeyPress(.upArrow) { ui.move(by: -1); return .handled }
+                        .onChange(of: ui.query) { _, _ in ui.filtered() }
+                    Text("\(shown.count) of \(Stage.shared.names.count)").font(.system(size: 12).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
+                    Button { ui.close() } label: { Image(systemName: "xmark") }.buttonStyle(.plain).keyboardShortcut(.cancelAction)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 10)
                 .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 4) {
-                        ForEach(shown, id: \.offset) { i, n in
-                            Button { load(i) } label: {
-                                Text(n).font(.system(size: 12, weight: i == vj.presetIx ? .bold : .regular)).lineLimit(1).truncationMode(.middle)
-                                    .foregroundStyle(i == vj.presetIx ? Color(red: 1, green: 0.6, blue: 0.2) : .white.opacity(0.9))
-                                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 3).padding(.horizontal, 6)
-                                    .contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+                ScrollViewReader { sv in
+                    ScrollView {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 4) {
+                            ForEach(shown, id: \.offset) { i, n in
+                                Button { ui.selected = i; ui.load() } label: {
+                                    Text(n).font(.system(size: 12, weight: i == vj.presetIx ? .bold : .regular)).lineLimit(1).truncationMode(.middle)
+                                        .foregroundStyle(i == vj.presetIx ? Color(red: 1, green: 0.6, blue: 0.2) : .white.opacity(0.9))
+                                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 3).padding(.horizontal, 6)
+                                        .background(i == ui.selected ? Color.white.opacity(0.18) : Color.clear, in: RoundedRectangle(cornerRadius: 4))
+                                        .contentShape(Rectangle())
+                                }.buttonStyle(.plain).id(i)
+                            }
                         }
                     }
+                    .onChange(of: ui.selected) { _, v in if let v { withAnimation(.easeOut(duration: 0.15)) { sv.scrollTo(v, anchor: .center) } } }
                 }
             }
             .padding(40)
         }
-        .onAppear { focused = true }
+        .onAppear { focused = true; if let v = ui.selected { DispatchQueue.main.async { ui.selected = v } } }
     }
-    private func load(_ i: Int) { Stage.shared.preset(String(i)); ui.search = false }
 }
 
 /// THE HOVER HELP (Marko, 18:25: "what does CX mean ... this is very complex, I don't know what is going on"): the full name, what
