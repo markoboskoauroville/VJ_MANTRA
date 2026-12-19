@@ -42,7 +42,7 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
 
     func webView(_ w: WKWebView, didFinish _: WKNavigation!) {
         let vj = VJ.shared
-        let ps = vj.hooked.map { ["key": $0.key, "var": $0.v, "kind": $0.kind] }
+        let ps = vj.hooked.map { ["key": $0.key, "var": $0.v, "kind": $0.kind, "lo": $0.lo, "hi": $0.hi] as [String: Any] }
         let pj = String(data: (try? JSONSerialization.data(withJSONObject: ps)) ?? Data("[]".utf8), encoding: .utf8) ?? "[]"
         let saved = UserDefaults.standard.string(forKey: "preset") ?? ""
         let start = saved.isEmpty ? "0" : Stage.quote(saved)

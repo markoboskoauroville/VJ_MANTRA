@@ -1,4 +1,150 @@
 {
+ "fixed": {
+  "name": "VJ MANTRA",
+  "colour": [
+   127,
+   64,
+   0
+  ],
+  "knobs": [
+   {
+    "label": "ZOOM",
+    "key": "zoom",
+    "word": "Zoom",
+    "help": "Flies into the picture (above 1) or out of it (below 1); a little goes a long way.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "ROT",
+    "key": "rot",
+    "word": "Rotate",
+    "help": "Turns the picture a little every frame, so it spins; right clockwise, left counter-clockwise.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "WARP",
+    "key": "warp",
+    "word": "Warp",
+    "help": "How much the picture wobbles and melts like liquid; 0 = still and sharp.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "WSPD",
+    "key": "fWarpAnimSpeed",
+    "word": "Warp speed",
+    "help": "How fast the liquid wobble moves.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "WSCL",
+    "key": "fWarpScale",
+    "word": "Warp size",
+    "help": "The size of the wobbles: small = fine ripples, large = big slow waves.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "DX",
+    "key": "dx",
+    "word": "Slide X",
+    "help": "Slides the whole picture sideways every frame, so it streams left or right.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "DY",
+    "key": "dy",
+    "word": "Slide Y",
+    "help": "Slides the picture up or down every frame, like rising smoke or falling rain.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "SX",
+    "key": "sx",
+    "word": "Stretch X",
+    "help": "Stretches or squeezes the picture sideways every frame.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "SY",
+    "key": "sy",
+    "word": "Stretch Y",
+    "help": "Stretches or squeezes the picture up and down every frame.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "DECY",
+    "key": "fDecay",
+    "word": "Trails",
+    "help": "Trails: 1 = old pictures never fade (long glowing trails), lower = clean and dark.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "GAMA",
+    "key": "fGammaAdj",
+    "word": "Brightness",
+    "help": "Brightness of the final picture.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "ECHO",
+    "key": "fVideoEchoAlpha",
+    "word": "Echo",
+    "help": "Lays a second, zoomed copy of the picture over itself; 0 = none, 1 = strong.",
+    "push": "on/off",
+    "ring": "value",
+    "needs": ""
+   },
+   {
+    "label": "EZOM",
+    "key": "fVideoEchoZoom",
+    "word": "Echo size",
+    "help": "The size of the echo copy (seen only when Echo is above 0).",
+    "push": "on/off",
+    "ring": "value",
+    "needs": "fVideoEchoAlpha"
+   },
+   {
+    "label": "MIRR",
+    "key": "nVideoEchoOrientation",
+    "word": "Echo mirror",
+    "help": "Flips the echo copy: none, left-right, up-down, both; makes the picture symmetrical (seen only when Echo is above 0).",
+    "push": "on/off",
+    "ring": "value",
+    "needs": "fVideoEchoAlpha"
+   },
+   {
+    "label": "INV",
+    "key": "bInvert",
+    "word": "Invert",
+    "help": "Turns the colours to their negative; push flips it.",
+    "push": "switch",
+    "ring": "on/off",
+    "needs": ""
+   }
+  ],
+  "knob16": "TURN = visualization, PUSH = the search (turn moves, push loads)"
+ },
  "pages": [
   {
    "n": 1,

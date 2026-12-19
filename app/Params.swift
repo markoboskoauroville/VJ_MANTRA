@@ -101,11 +101,14 @@ final class VJ: ObservableObject {
         if p.isSwitch {                                         // a switch turned: clockwise on, counter-clockwise off
             setSwitch(p, steps > 0 ? 1 : 0)
         } else {
+            // the preset's own value (without the hand), the kept offset plus this turn, the sum held inside the range: the offset
+            // itself stops at the edge, so turning back answers at once (no dead zone past the end). Off: the hand takes over.
             let d = Double(steps) * p.click
-            offset[p.key] = (offset[p.key] ?? 0) + d
-            if !(on[p.key] ?? false) { on[p.key] = true; live[p.key] = (live[p.key] ?? p.def) + (offset[p.key] ?? 0) - d }  // the hand takes over
-            live[p.key] = max(p.lo, min(p.hi, (live[p.key] ?? p.def) + d))   // the ring and the screen move at once (in range), the stage confirms next frame
-            Stage.shared.override(p, isOn(p) ? offset[p.key] ?? 0 : 0)
+            let base = value(p) - (isOn(p) ? offset[p.key] ?? 0 : 0)
+            let v = max(p.lo, min(p.hi, base + (offset[p.key] ?? 0) + d))
+            offset[p.key] = v - base; on[p.key] = true
+            live[p.key] = v                                       // the ring and the screen move at once, the stage confirms next frame
+            Stage.shared.override(p, offset[p.key] ?? 0)
         }
         flash = ("\(p.label) \(VJ.fmt(value(p), p))", Date())
         changed()

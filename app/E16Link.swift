@@ -5,7 +5,8 @@
 //   app -> hardware: a value that moves by itself (the preset, a preset change, the API) reaches the ring at most 20 times a
 //                    second (the stage reports 20 times a second, the sender sends only what changed); a page change repaints
 //                    the sixteen labels and rings.
-// The E16 law (E16_PAGES.md): knobs 1-15 turn = value, push = on/off (a switch: flips); knob 16 turn = page, push = page 1.
+// The E16 law (VJ3, E16_PAGES.md "THE LAW NOW"): knobs 1-15 = the 15 fixed knobs, turn = value, push = on/off (a switch: flips);
+// knob 16 turn = visualization, push = the search (open: turn moves the selection, push loads).
 // The owner rule (kit): VJ Mantra takes the E16 at start (Marko: "When it's active, it uses OXI E16"); it holds Remote Mode only
 // while the owner file names it, otherwise it sends nothing at all and ignores the device. Badge click = take it back.
 import Foundation
@@ -98,12 +99,16 @@ final class E16Link: ObservableObject {
         for i in 0..<15 {
             guard let p = pg?.knobs[i] else { labels.append(""); rs.append(Ring(r: 0, g: 0, b: 0, amount: 0)); continue }
             labels.append(p.label)
-            rs.append(ring(vj.isOn(p) ? col : E16Link.dim(col), vj.amount(p)))
+            rs.append(ring(vj.isOn(p) && !vj.dimmed(p) ? col : E16Link.dim(col), vj.amount(p)))   // dimmed: Echo size / mirror while Echo is 0
         }
         labels.append("VIS")                                     // knob 16: the visualization (preset), ring = where in the list
         rs.append(ring([127, 0, 0], vj.presetCount > 1 ? Double(vj.presetIx) / Double(vj.presetCount - 1) : 1))
         var title = pg?.name ?? ""
         if let f = vj.flash, Date().timeIntervalSince(f.1) < 1 { title = f.0 }
+        if UIState.shared.search {                               // the search is open: knob 16 turns the selection, the title names it
+            let n = Stage.shared.names, i = UIState.shared.selected ?? -1
+            title = n.indices.contains(i) ? n[i] : "SEARCH"
+        }
         return Look(name: "vj", title: E16Link.title(title), labels: labels, rings: rs)
     }
     /// off = the page colour at a tenth (the ring still says where the value is)
