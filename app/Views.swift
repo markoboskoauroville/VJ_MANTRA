@@ -37,6 +37,7 @@ struct MainView: View {
             .animation(.easeInOut(duration: 0.6), value: faded)
         }
         .onContinuousHover { _ in lastMove = Date(); faded = false }
+        .onChange(of: vj.handAt) { _, _ in lastMove = Date(); faded = false }      // a turn on the E16 shows the on-screen E16
         .onReceive(fadeTimer) { _ in if !faded, Date().timeIntervalSince(lastMove) > 4 { faded = true } }
         .preferredColorScheme(.dark)
     }

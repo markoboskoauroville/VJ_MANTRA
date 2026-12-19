@@ -39,6 +39,8 @@ final class VJ: ObservableObject {
     @Published var presetCount = 0
     /// the OLED's title for a second after a turn ("ZOOM 1.25")
     @Published var flash: (String, Date)?
+    /// the last time a hand (the E16, the screen, the API) changed something: the faded controls come back (Views.swift)
+    @Published var handAt = Date()
     /// what changed the last value, for GET /state ("e16", "screen", "api", "preset")
     private(set) var lastSource = ""
 
@@ -136,7 +138,7 @@ final class VJ: ObservableObject {
         for (k, x) in v where abs((live[k] ?? .nan) - x) > 1e-6 || live[k] == nil { live[k] = x; any = true }
         if any { E16Link.shared.refresh() }
     }
-    private func changed() { E16Link.shared.refresh(now: true) }
+    private func changed() { handAt = Date(); E16Link.shared.refresh(now: true) }
 
     static func fmt(_ v: Double, _ p: Param) -> String {
         if p.isSwitch { return v >= 0.5 ? "ON" : "OFF" }
