@@ -242,6 +242,9 @@ struct LayersPanel: View {
                     .font(.system(size: 11)).foregroundStyle(.secondary)
             }.padding(14)
         }.frame(maxHeight: 640)
+        // strategy 19.12.2026: readable on any picture, a near-solid dark ground like the knob panel (VJ3 solidPanel), never see-through
+        .background(Color(red: 0.07, green: 0.07, blue: 0.08).opacity(0.96))
+        .environment(\.colorScheme, .dark)
     }
 }
 
