@@ -1,0 +1,175 @@
+// Stage.swift: the picture (VJ2, 19.12.2026). The engine decision (VJ_MANTRA_PRIVATE ENGINE.md, the strategy tab, 19.12.2026):
+// butterchurn in a WKWebView, the Meditation Room pattern (MANTRA_ROOM/mac/app/Viz.swift, copied and changed). LIVE = the web
+// view itself, full screen on the second display (the projector), never a readback.
+// Swift drives it 60 times a second with the last 1024 samples of the sound in (Audio.swift); the page renders one frame and
+// answers with the values the preset ended that frame with (after the knobs): those reach the E16 and the screen (Params.swift).
+// Driven from Swift, not requestAnimationFrame, so it keeps running behind other windows (occlusion detection switched off).
+import AppKit
+import WebKit
+import SwiftUI
+
+final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
+    static let shared = Stage()
+    let web: WKWebView
+    @Published var ready = false
+    @Published var fps: Double = 0
+    /// LIVE: the stage is full screen on another display
+    @Published private(set) var live = false
+    private var liveWindow: NSWindow?
+    /// where the stage sits in the main window (the web view comes back here when LIVE ends)
+    weak var home: NSView?
+    private var timer: Timer?
+    private var inflight = false
+    private var cnt = 0, cntAt = Date(), n = 0
+
+    override init() {
+        let cfg = WKWebViewConfiguration()
+        cfg.mediaTypesRequiringUserActionForPlayback = []
+        cfg.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
+        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 720), configuration: cfg)
+        super.init()
+        web.navigationDelegate = self
+        web.setValue(false, forKey: "drawsBackground")
+        let sel = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
+        if web.responds(to: sel) {
+            typealias F = @convention(c) (AnyObject, Selector, Bool) -> Void
+            unsafeBitCast(web.method(for: sel), to: F.self)(web, sel, false)
+        }
+        if let dir = Bundle.main.resourceURL?.appendingPathComponent("web") {
+            web.loadFileURL(dir.appendingPathComponent("index.html"), allowingReadAccessTo: dir)
+        }
+    }
+
+    func webView(_ w: WKWebView, didFinish _: WKNavigation!) {
+        let vj = VJ.shared
+        let ps = vj.hooked.map { ["key": $0.key, "var": $0.v, "kind": $0.kind] }
+        let pj = String(data: (try? JSONSerialization.data(withJSONObject: ps)) ?? Data("[]".utf8), encoding: .utf8) ?? "[]"
+        let saved = UserDefaults.standard.string(forKey: "preset") ?? ""
+        let start = saved.isEmpty ? "0" : Stage.quote(saved)
+        js("vj.init(\(pj), \(start))") { [weak self] s in
+            guard let self, let j = Stage.obj(s) else { return }
+            if let names = j["names"] as? [[Any]] { self.unresolved = names.filter { $0.count > 1 && $0[1] is NSNull }.compactMap { $0.first as? String } }
+            if let p = j["preset"] as? [String: Any] { self.readPreset(p) }
+            self.ready = true
+            self.js("vj.names()") { n in self.names = (try? JSONSerialization.jsonObject(with: Data(n.utf8))) as? [String] ?? [] }
+            for p in vj.hooked { self.override(p, Stage.currentOverride(p)) }   // the knobs as they stand
+            self.start()
+        }
+    }
+    /// knobs whose parameter the engine has no name for (GET /state shows them; VJ3 fixes the table)
+    private(set) var unresolved: [String] = []
+    /// every preset name (GET /presets), in the stage's order
+    private(set) var names: [String] = []
+
+    private func start() {
+        timer?.invalidate()
+        let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+    private func tick() {
+        guard ready, !inflight else { return }
+        inflight = true
+        n += 1
+        let (l, r) = Audio.shared.scopeHex()
+        web.evaluateJavaScript("vj.tick('\(l)','\(r)')") { [weak self] res, _ in
+            guard let s = self else { return }
+            s.inflight = false
+            s.cnt += 1
+            let dt = Date().timeIntervalSince(s.cntAt)
+            if dt >= 1 { s.fps = Double(s.cnt) / dt; s.cnt = 0; s.cntAt = Date() }
+            // the preset's own motion reaches the E16 and the screen 20 times a second (never more per ring)
+            guard s.n % 3 == 0, let j = Stage.obj(res as? String), let v = j["v"] as? [String: Any] else { return }
+            var out: [String: Double] = [:]
+            for (k, x) in v { if let d = (x as? NSNumber)?.doubleValue, d.isFinite { out[k] = d } }
+            VJ.shared.fromStage(out)
+        }
+    }
+
+    // MARK: knobs and presets
+    static func currentOverride(_ p: Param) -> Double? {
+        let vj = VJ.shared
+        if p.isSwitch { return vj.sw[p.key] }
+        return vj.isOn(p) ? vj.offset[p.key] ?? 0 : 0
+    }
+    /// a value knob: its offset; a switch: 0 / 1, or nil = the preset alone
+    func override(_ p: Param, _ v: Double?) {
+        guard ready else { return }
+        run("vj.ov(\(Stage.quote(p.key)), \(v.map { String($0) } ?? "null"))")
+    }
+    func preset(_ x: String, blend: Double = 2) {
+        let arg = x == "next" || x == "prev" ? Stage.quote(x) : (Int(x).map(String.init) ?? Stage.quote(x))
+        js("vj.preset(\(arg), \(blend))") { [weak self] s in
+            guard let j = Stage.obj(s) else { return }
+            self?.readPreset(j)
+            for p in VJ.shared.hooked { self?.override(p, Stage.currentOverride(p)) }
+        }
+    }
+    private func readPreset(_ j: [String: Any]) {
+        let vj = VJ.shared
+        guard let name = j["name"] as? String else { return }
+        vj.preset = name
+        vj.presetIx = (j["ix"] as? NSNumber)?.intValue ?? 0
+        vj.presetCount = (j["count"] as? NSNumber)?.intValue ?? 0
+        UserDefaults.standard.set(name, forKey: "preset")
+    }
+
+    // MARK: LIVE on the second display
+    var otherScreen: NSScreen? {
+        let main = NSApp.windows.first { $0.isVisible && $0 !== liveWindow }?.screen ?? NSScreen.main
+        return NSScreen.screens.first { $0 != main } ?? (NSScreen.screens.count > 1 ? NSScreen.screens[1] : nil)
+    }
+    func setLive(_ on: Bool) {
+        if on == live { return }
+        if on {
+            guard let sc = otherScreen else { return }
+            let w = NSWindow(contentRect: sc.frame, styleMask: [.borderless], backing: .buffered, defer: false, screen: sc)
+            w.level = .normal
+            w.backgroundColor = .black
+            w.collectionBehavior = [.fullScreenAuxiliary, .canJoinAllSpaces]
+            w.isReleasedWhenClosed = false
+            web.removeFromSuperview()
+            web.frame = NSRect(origin: .zero, size: sc.frame.size)
+            web.autoresizingMask = [.width, .height]
+            w.contentView = web
+            w.setFrame(sc.frame, display: true)
+            w.orderFrontRegardless()
+            liveWindow = w
+            live = true
+        } else {
+            liveWindow?.contentView = NSView()
+            liveWindow?.orderOut(nil); liveWindow = nil
+            if let h = home { web.frame = h.bounds; web.autoresizingMask = [.width, .height]; h.addSubview(web) }
+            live = false
+        }
+    }
+
+    // MARK: helpers
+    func run(_ code: String) { web.evaluateJavaScript(code, completionHandler: nil) }
+    private func js(_ code: String, _ done: @escaping (String) -> Void) {
+        web.evaluateJavaScript(code) { r, _ in if let s = r as? String { done(s) } }
+    }
+    static func quote(_ s: String) -> String {
+        let d = (try? JSONSerialization.data(withJSONObject: [s])) ?? Data("[\"\"]".utf8)
+        let a = String(decoding: d, as: UTF8.self)
+        return String(a.dropFirst().dropLast())
+    }
+    static func obj(_ s: String?) -> [String: Any]? {
+        guard let s, let d = s.data(using: .utf8) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: d)) as? [String: Any]
+    }
+}
+
+/// the stage inside the main window (the web view itself; while LIVE it is on the other display and this shows a note)
+struct StageHost: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let v = NSView()
+        v.wantsLayer = true
+        v.layer?.backgroundColor = NSColor.black.cgColor
+        let s = Stage.shared
+        s.home = v
+        if !s.live { s.web.frame = v.bounds; s.web.autoresizingMask = [.width, .height]; v.addSubview(s.web) }
+        return v
+    }
+    func updateNSView(_ v: NSView, context: Context) {}
+}

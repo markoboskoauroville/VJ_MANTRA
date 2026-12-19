@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>VJ Mantra stage</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c"></canvas>
+<script src="vendor/butterchurn.min.js"></script>
+<script src="vendor/butterchurnPresets.min.js"></script>
+<script>window.BCP_BASE = window.butterchurnPresets;</script>
+<script src="vendor/butterchurnPresetsExtra.min.js"></script>
+<script>window.BCP_EXTRA = window.butterchurnPresetsExtra;</script>
+<script src="vendor/butterchurnPresetsExtra2.min.js"></script>
+<script src="vendor/butterchurnPresetsMD1.min.js"></script>
+<script>
+// VJ Mantra's stage (VJ2, 19.12.2026). butterchurn (MilkDrop in WebGL 2, MIT) in the app's WKWebView: the Meditation Room
+// pattern (MANTRA_ROOM/mac/app/Viz.swift). Swift drives it: 60 times a second vj.tick(L, R) with the last 1024 samples as hex
+// bytes; it renders one frame and answers with the values the preset ended the frame with (after the knobs), so the E16 and
+// the on-screen E16 follow a preset that moves by itself (two ways, one state).
+// The knob hook (ENGINE.md, measured in VJ1): before loadPreset every knob's line is appended to the preset's equation TEXT
+// (butterchurn compiles frame_eqs_str / pixel_eqs_str inside loadPreset): `a.zoom+=OV.zoom;` (a value knob ADDS to what the
+// preset computes, 0 = the preset alone), `if(SW.wrap!==null)a.wrap=SW.wrap;` (a switch sets), then `OUT.zoom=a.zoom;`.
+const BC = window.butterchurn.default || window.butterchurn;
+const pk = o => o ? (o.default || o).getPresets() : {};
+const ALL = Object.assign({}, pk(window.butterchurnPresetsMD1), pk(window.butterchurnPresetsExtra2), pk(window.BCP_EXTRA || window.butterchurnPresetsExtra), pk(window.BCP_BASE));
+const NAMES = Object.keys(ALL).sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1);
+// butterchurn's own per-frame names (measured 19.12.2026 with Object.keys(a) in a frame equation)
+const KNOWN = new Set(("decay,gammaadj,echo_zoom,echo_alpha,echo_orient,red_blue,brighten,darken,wrap,darken_center,solarize,invert,fshader," +
+  "b1n,b2n,b3n,b1x,b2x,b3x,b1ed,wave_mode,additivewave,wave_dots,wave_thick,wave_a,wave_scale,wave_smoothing,wave_mystery," +
+  "modwavealphabyvolume,modwavealphastart,modwavealphaend,wave_r,wave_g,wave_b,wave_x,wave_y,wave_brighten,mv_x,mv_y,mv_dx,mv_dy," +
+  "mv_l,mv_r,mv_g,mv_b,mv_a,warpanimspeed,warpscale,zoomexp,zoom,rot,cx,cy,dx,dy,warp,sx,sy,ob_size,ob_r,ob_g,ob_b,ob_a,ib_size," +
+  "ib_r,ib_g,ib_b,ib_a").split(","));
+const ALIAS = { gamma: "gammaadj", fGammaAdj: "gammaadj", fZoomExponent: "zoomexp", fWarpAnimSpeed: "warpanimspeed", fWarpScale: "warpscale",
+  fDecay: "decay", bTexWrap: "wrap", nWaveMode: "wave_mode", fWaveAlpha: "wave_a", fWaveScale: "wave_scale", fWaveSmoothing: "wave_smoothing",
+  fWaveParam: "wave_mystery", bWaveThick: "wave_thick", bWaveDots: "wave_dots", bAdditiveWaves: "additivewave", bMaximizeWaveColor: "wave_brighten",
+  fModWaveAlphaStart: "modwavealphastart", fModWaveAlphaEnd: "modwavealphaend", bModWaveAlphaByVolume: "modwavealphabyvolume" };
+function resolve(p) {
+  for (const n of [p.var, ALIAS[p.key], ALIAS[p.var], (p.key || "").replace(/^[fbn](?=[A-Z])/, "").toLowerCase()]) if (n && KNOWN.has(n)) return n;
+  return null;
+}
+window.OV = {}; window.SW = {}; window.OUT = {};
+let PARAMS = [];             // [{key, var, kind, name}]
+let viz = null, ix = 0, frames = 0;
+const actx = new (window.AudioContext || window.webkitAudioContext)();   // butterchurn needs one; nothing plays into it
+const cv = document.getElementById("c");
+function size() {
+  const w = Math.max(2, Math.round(innerWidth * devicePixelRatio)), h = Math.max(2, Math.round(innerHeight * devicePixelRatio));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; if (viz) viz.setRendererSize(w, h); }
+}
+function hooked(src) {
+  const q = Object.assign({}, src, { baseVals: Object.assign({}, src.baseVals) });
+  let add = "", read = "";
+  for (const p of PARAMS) {
+    if (!p.name) continue;
+    add += p.kind === "b" ? `if(SW.${p.name}!==null&&SW.${p.name}!==undefined)a.${p.name}=SW.${p.name};` : `a.${p.name}+=(OV.${p.name}||0);`;
+    read += `OUT.${p.name}=a.${p.name};`;
+  }
+  q.frame_eqs_str = (src.frame_eqs_str || "") + ";" + add + read;
+  if (src.pixel_eqs_str) q.pixel_eqs_str = src.pixel_eqs_str + ";" + add;
+  return q;
+}
+function load(i, blend) {
+  ix = ((i % NAMES.length) + NAMES.length) % NAMES.length;
+  if (viz) viz.loadPreset(hooked(ALL[NAMES[ix]]), blend == null ? 2 : blend);
+  return state();
+}
+function state() { return JSON.stringify({ name: NAMES[ix] || "", ix, count: NAMES.length, ok: !!viz }); }
+const L = new Uint8Array(1024).fill(128), R = new Uint8Array(1024).fill(128), M = new Uint8Array(1024).fill(128);
+function hex(s, into) { const n = Math.min(into.length, s.length >> 1); for (let i = 0; i < n; i++) into[i] = parseInt(s.substr(i * 2, 2), 16); }
+window.vj = {
+  init(params, start) {
+    PARAMS = params.map(p => Object.assign({}, p, { name: resolve(p) }));
+    for (const p of PARAMS) if (p.name) { if (p.kind === "b") SW[p.name] = null; else OV[p.name] = 0; }
+    size();
+    viz = BC.createVisualizer(actx, cv, { width: cv.width, height: cv.height, pixelRatio: 1, textureRatio: 1 });
+    let i = typeof start === "string" ? NAMES.indexOf(start) : (start | 0);
+    if (i < 0) i = 0;
+    load(i, 0);
+    return JSON.stringify({ names: PARAMS.map(p => [p.key, p.name]), preset: JSON.parse(state()) });
+  },
+  // a value knob: its offset (0 when its override is off); a switch: 0 / 1, or null = the preset alone
+  ov(key, v) { const p = PARAMS.find(x => x.key === key); if (p && p.name) { if (p.kind === "b") SW[p.name] = v; else OV[p.name] = v; } },
+  preset(x, blend) {
+    if (x === "next") return load(ix + 1, blend); if (x === "prev") return load(ix - 1, blend);
+    if (typeof x === "number") return load(x, blend);
+    let i = NAMES.indexOf(x); if (i < 0) i = NAMES.findIndex(n => n.toLowerCase().includes(String(x).toLowerCase()));
+    return i < 0 ? JSON.stringify({ error: "no such preset" }) : load(i, blend);
+  },
+  names() { return JSON.stringify(NAMES); },
+  tick(l, r) {
+    if (!viz) return "";
+    size();
+    hex(l, L); hex(r, R); for (let i = 0; i < 1024; i++) M[i] = (L[i] + R[i]) >> 1;
+    viz.render({ audioLevels: { timeByteArray: M, timeByteArrayL: L, timeByteArrayR: R } });
+    frames++;
+    const o = {};
+    for (const p of PARAMS) if (p.name && OUT[p.name] !== undefined) o[p.key] = +OUT[p.name];
+    return JSON.stringify({ v: o, f: frames });
+  },
+  state
+};
+addEventListener("resize", size);
+</script></body></html>

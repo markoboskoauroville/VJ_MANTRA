@@ -1,0 +1,44 @@
+// VJ Mantra (VJ2, app v1, 19.12.2026). Marko, 19.12.2026: "I want to control MilkDrop through my OXI E16 ... This is the thing I am
+// going to use for music videos to create backgrounds." Strategy: claude-code hub briefs/2026-12-19-vj-mantra-strategy.md; the
+// pages, the engine test and the reuse list: VJ_MANTRA_PRIVATE (README, ENGINE.md, REUSE.md, E16_PAGES.md).
+// v1: the stage (butterchurn in a WKWebView, Stage.swift), sound in and through (Audio.swift), one preset playing, E16 page 1
+// live both ways (E16Link.swift, Params.swift), the on-screen E16 in AAM's look (Views.swift), the API door on 127.0.0.1:8977
+// (Api.swift), the update question at start (Updater.swift). Built by GitHub Actions only (build.sh), never on the Mac.
+import SwiftUI
+import AppKit
+
+let VERSION = 1
+let APP_NAME = "VJ Mantra"
+
+@main
+struct VJMantraApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    var body: some Scene {
+        WindowGroup("VJ Mantra · v\(VERSION)") {
+            MainView().frame(minWidth: 1100, minHeight: 680)
+        }
+        .defaultSize(width: 1440, height: 860)
+        .windowStyle(.hiddenTitleBar)
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ n: Notification) {
+        E16Theme.accent = { SkinStore.shared.skin.accent }
+        E16Theme.dim = { SkinStore.shared.skin.dim }
+        E16Hub.shared.start(app: APP_NAME)
+        _ = VJ.shared
+        _ = Stage.shared
+        Audio.shared.startSaved()
+        E16Link.shared.start()
+        Api.shared.start()
+        Updater.checkAtStart()
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
+    func applicationWillTerminate(_ n: Notification) {
+        Stage.shared.setLive(false)
+        E16Link.shared.stop()
+        E16Hub.shared.releaseAtQuit()
+        Audio.shared.stopAll()
+    }
+}

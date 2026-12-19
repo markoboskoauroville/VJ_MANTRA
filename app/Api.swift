@@ -1,0 +1,179 @@
+// Api.swift: the API door of VJ Mantra (VJ2, 19.12.2026). HTTP on 127.0.0.1:8977 (registered in APPS AND SERVERS.md; the next
+// free one up to 8990 when taken; the port is written to ~/.mantra/vjmantra_api.json). JSON in, JSON out. The server part is the
+// one of Application Audio Mixer's Api.swift (through LightShow's). Everything the E16 can do, the API can do, and an API
+// change shows on the hardware like any other change (one state, Params.swift). The client: tools/vjmantra (private repo).
+import Foundation
+import AppKit
+import Network
+
+final class Api {
+    static let shared = Api()
+    private var listener: NWListener?
+    private(set) var port: UInt16 = 8977
+    private let q = DispatchQueue(label: "vjmantra.api")
+
+    func start(_ p: UInt16 = 8977) {
+        port = p
+        let params = NWParameters.tcp
+        params.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: p)!)
+        guard let l = try? NWListener(using: params) else { if p < 8990 { start(p + 1) }; return }
+        l.stateUpdateHandler = { [weak self] st in
+            switch st {
+            case .ready:
+                let dir = NSString(string: "~/.mantra").expandingTildeInPath
+                try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+                try? "{\"port\": \(p), \"pid\": \(ProcessInfo.processInfo.processIdentifier)}".write(toFile: dir + "/vjmantra_api.json", atomically: true, encoding: .utf8)
+            case .failed:
+                l.cancel()
+                if p < 8990 { self?.start(p + 1) }
+            default: break
+            }
+        }
+        l.newConnectionHandler = { [weak self] c in self?.serve(c) }
+        l.start(queue: q)
+        listener = l
+    }
+
+    private func serve(_ c: NWConnection) { c.start(queue: q); read(c, Data()) }
+
+    private func read(_ c: NWConnection, _ have: Data) {
+        c.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { [weak self] data, _, done, err in
+            guard let self = self else { return }
+            var buf = have
+            if let d = data { buf.append(d) }
+            if let r = self.parse(buf) {
+                DispatchQueue.main.async {
+                    let (code, body) = self.route(r)
+                    let head = "HTTP/1.1 \(code) \(code == 200 ? "OK" : "Error")\r\nContent-Type: application/json\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+                    var out = Data(head.utf8); out.append(body)
+                    c.send(content: out, completion: .contentProcessed { _ in c.cancel() })
+                }
+            } else if err != nil || done || buf.count > (8 << 20) { c.cancel() }
+            else { self.read(c, buf) }
+        }
+    }
+
+    struct Req { var method: String; var path: String; var query: [String: String]; var body: [String: Any] }
+
+    private func parse(_ d: Data) -> Req? {
+        guard let split = d.range(of: Data("\r\n\r\n".utf8)) else { return nil }
+        let head = String(decoding: d[..<split.lowerBound], as: UTF8.self)
+        let lines = head.components(separatedBy: "\r\n")
+        let first = lines[0].split(separator: " ").map(String.init)
+        guard first.count >= 2 else { return nil }
+        var h: [String: String] = [:]
+        for l in lines.dropFirst() { if let i = l.firstIndex(of: ":") { h[l[..<i].lowercased()] = l[l.index(after: i)...].trimmingCharacters(in: .whitespaces) } }
+        let need = Int(h["content-length"] ?? "0") ?? 0
+        let body = d[split.upperBound...]
+        if body.count < need { return nil }
+        var obj: [String: Any] = [:]
+        if need > 0, let j = try? JSONSerialization.jsonObject(with: body.prefix(need)) as? [String: Any] { obj = j }
+        let comps = URLComponents(string: first[1])
+        var qs: [String: String] = [:]
+        for i in comps?.queryItems ?? [] { qs[i.name] = i.value ?? "" }
+        return Req(method: first[0].uppercased(), path: comps?.path ?? first[1], query: qs, body: obj)
+    }
+
+    private func json(_ o: Any, _ code: Int = 200) -> (Int, Data) {
+        (code, (try? JSONSerialization.data(withJSONObject: o, options: [.sortedKeys, .prettyPrinted])) ?? Data("{}".utf8))
+    }
+    private func fail(_ m: String, _ code: Int = 400) -> (Int, Data) { json(["ok": false, "error": m], code) }
+
+    private func num(_ x: Any?) -> Double? { (x as? NSNumber)?.doubleValue ?? (x as? String).flatMap(Double.init) }
+    private func param(_ r: Req) -> Param? {
+        let vj = VJ.shared
+        if let id = r.body["id"] as? String {
+            if let p = vj.params[id] { return p }
+            return vj.current?.knobs.compactMap { $0 }.first { $0.label.lowercased() == id.lowercased() }
+        }
+        if let k = (r.body["knob"] as? NSNumber)?.intValue, (1...15).contains(k) { return vj.current?.knobs[k - 1] }
+        return nil
+    }
+    private func state() -> [String: Any] {
+        var s = VJ.shared.stateJSON()
+        s["ok"] = true; s["app"] = APP_NAME; s["version"] = VERSION; s["engine"] = "milkdrop"
+        s["fps"] = Stage.shared.fps; s["live"] = Stage.shared.live; s["unresolved"] = Stage.shared.unresolved
+        s["recording"] = false; s["audio"] = Audio.shared.json
+        s["e16"] = ["state": E16Link.shared.state, "connected": E16Link.shared.connected, "holder": E16Owner.holderName() ?? ""]
+        return s
+    }
+
+    private func route(_ r: Req) -> (Int, Data) {
+        let vj = VJ.shared
+        switch (r.method, r.path) {
+        case ("GET", "/"):
+            return json(["ok": true, "app": APP_NAME, "version": VERSION, "routes": [
+                "GET /state": "engine, page, every knob of the page (value, on, offset, ring), preset, audio, E16, recording",
+                "GET /params": "every page with its knobs and ranges (the table, e16_pages.json)",
+                "GET /presets": "every preset name",
+                "GET /e16": "what the E16 shows (title, labels, rings) and the last messages both ways",
+                "POST /set": "{id: key|label | knob: 1-15, value} the value (a knob: the offset that brings the preset there)",
+                "POST /toggle": "{id | knob} the knob on / off (a switch: flips)",
+                "POST /clear": "{id | knob} back to the preset alone (offset kept, switch let go)",
+                "POST /page": "{n: 1..} | {step: 1|-1}",
+                "POST /preset": "{name: '...' | 'next' | 'prev' | index: n, blend?: seconds}",
+                "POST /e16": "{turn: knob 1-16, steps: n} | {push: knob 1-16}: the same path as the hardware",
+                "POST /audio": "{source?: 'dev:<uid>' | 'app:<bundle>', output?: uid | '', gain?, through?}",
+                "GET /audio": "the inputs, outputs and apps with sound",
+                "POST /live": "{on: true|false} the stage full screen on the other display",
+                "POST /engine": "{milkdrop|pattern} (pattern: VJ5 in the app, not yet)",
+                "POST /record": "(VJ4, not yet)",
+            ]])
+        case ("GET", "/state"): return json(state())
+        case ("GET", "/params"): return json(["ok": true, "live_pages": VJ.livePages, "pages": vj.paramsJSON()])
+        case ("GET", "/e16"): var j = E16Link.shared.json; j["ok"] = true; return json(j)
+        case ("GET", "/presets"):
+            return json(["ok": true, "count": vj.presetCount, "current": vj.preset, "index": vj.presetIx, "names": Stage.shared.names])
+        case ("POST", "/set"):
+            guard let p = param(r) else { return fail("no such knob; GET /params") }
+            guard let v = num(r.body["value"]) else { return fail("value?") }
+            vj.set(p, to: v, source: "api")
+            return json(state())
+        case ("POST", "/toggle"):
+            guard let p = param(r) else { return fail("no such knob; GET /params") }
+            vj.toggle(p, source: "api"); return json(state())
+        case ("POST", "/clear"):
+            guard let p = param(r) else { return fail("no such knob; GET /params") }
+            if p.isSwitch { vj.clear(p) } else if vj.isOn(p) { vj.toggle(p, source: "api") }
+            return json(state())
+        case ("POST", "/page"):
+            if let n = (r.body["n"] as? NSNumber)?.intValue { vj.goPage(n - 1) }
+            else if let s = (r.body["step"] as? NSNumber)?.intValue { vj.goPage(vj.page + s) }
+            return json(state())
+        case ("POST", "/preset"):
+            let blend = num(r.body["blend"]) ?? 2
+            if let i = (r.body["index"] as? NSNumber)?.intValue { Stage.shared.preset(String(i), blend: blend) }
+            else if let n = r.body["name"] as? String { Stage.shared.preset(n, blend: blend) }
+            else { return fail("name or index?") }
+            return json(["ok": true, "asked": r.body["name"] ?? r.body["index"] ?? ""])
+        case ("POST", "/e16"):
+            if let k = (r.body["turn"] as? NSNumber)?.intValue, (1...16).contains(k) {
+                let steps = (r.body["steps"] as? NSNumber)?.intValue ?? 1
+                let v = UInt8(steps >= 0 ? min(8, steps) : 128 + max(-8, steps))
+                for _ in 0..<max(1, abs(steps) / 8) { E16Link.shared.inject([0xB0, UInt8(k), v]) }
+            } else if let k = (r.body["push"] as? NSNumber)?.intValue, (1...16).contains(k) {
+                E16Link.shared.inject([0x90, UInt8(k - 1), 127])
+            } else { return fail("{turn: 1-16, steps} | {push: 1-16}") }
+            var j = state(); j["e16_shows"] = E16Link.shared.json
+            return json(j)
+        case ("GET", "/audio"):
+            return json(["ok": true, "now": Audio.shared.json,
+                         "inputs": Audio.devices(input: true).map { ["uid": $0.uid, "name": $0.name] },
+                         "outputs": Audio.devices(input: false).map { ["uid": $0.uid, "name": $0.name] },
+                         "apps": Audio.soundApps().map { ["bundle": $0.0, "name": $0.1] }])
+        case ("POST", "/audio"):
+            let a = Audio.shared
+            if let s = r.body["source"] as? String { a.setSource(s) }
+            if let o = r.body["output"] as? String { a.setOutput(o) }
+            if let g = num(r.body["gain"]) { a.gain = max(0, min(8, g)) }
+            if let t = num(r.body["through"]) { a.through = max(0, min(1, t)) }
+            return json(["ok": true, "audio": a.json])
+        case ("POST", "/live"):
+            Stage.shared.setLive((r.body["on"] as? Bool) ?? !Stage.shared.live)
+            return json(["ok": true, "live": Stage.shared.live, "screens": NSScreen.screens.count])
+        case ("POST", "/engine"), ("POST", "/record"), ("POST", "/mutate"):
+            return fail("not in v1: VJ4 (record), VJ5 (pattern engine, mutate)", 501)
+        default: return fail("unknown route; GET / lists them", 404)
+        }
+    }
+}

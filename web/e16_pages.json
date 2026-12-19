@@ -1,0 +1,3809 @@
+{
+ "pages": [
+  {
+   "n": 1,
+   "name": "MOTION",
+   "group": "MOTION",
+   "colour": [
+    127,
+    64,
+    0
+   ],
+   "knobs": [
+    {
+     "label": "ZOOM",
+     "key": "zoom",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ZEXP",
+     "key": "fZoomExponent",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ROT",
+     "key": "rot",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "WARP",
+     "key": "warp",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "WSPD",
+     "key": "fWarpAnimSpeed",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "WSCL",
+     "key": "fWarpScale",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "CX",
+     "key": "cx",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "CY",
+     "key": "cy",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "DX",
+     "key": "dx",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "DY",
+     "key": "dy",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SX",
+     "key": "sx",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SY",
+     "key": "sy",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "DECY",
+     "key": "fDecay",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "GAMA",
+     "key": "fGammaAdj",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "WRAP",
+     "key": "bTexWrap",
+     "push": "switch",
+     "ring": "on/off"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "n": 2,
+   "name": "WAVE",
+   "group": "WAVE",
+   "colour": [
+    0,
+    110,
+    127
+   ],
+   "knobs": [
+    {
+     "label": "MODE",
+     "key": "nWaveMode",
+     "push": "on/off",
+     "ring": "step 0-7"
+    },
+    {
+     "label": "ALFA",
+     "key": "fWaveAlpha",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SIZE",
+     "key": "fWaveScale",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SMTH",
+     "key": "fWaveSmoothing",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MYST",
+     "key": "fWaveParam",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "X",
+     "key": "wave_x",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "Y",
+     "key": "wave_y",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "RED",
+     "key": "wave_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "GRN",
+     "key": "wave_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "BLU",
+     "key": "wave_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "THCK",
+     "key": "bWaveThick",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "DOTS",
+     "key": "bWaveDots",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "ADD",
+     "key": "bAdditiveWaves",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "MAX",
+     "key": "bMaximizeWaveColor",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "VOL",
+     "key": "fModWaveAlphaStart",
+     "push": "by-volume on/off",
+     "ring": "value"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "n": 3,
+   "name": "FRAME + ECHO",
+   "group": "FRAME",
+   "colour": [
+    110,
+    0,
+    127
+   ],
+   "knobs": [
+    {
+     "label": "OSIZ",
+     "key": "ob_size",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "O R",
+     "key": "ob_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "O G",
+     "key": "ob_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "O B",
+     "key": "ob_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "O A",
+     "key": "ob_a",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ISIZ",
+     "key": "ib_size",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "I R",
+     "key": "ib_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "I G",
+     "key": "ib_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "I B",
+     "key": "ib_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "I A",
+     "key": "ib_a",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "EZOM",
+     "key": "fVideoEchoZoom",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "EALF",
+     "key": "fVideoEchoAlpha",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "EORI",
+     "key": "nVideoEchoOrientation",
+     "push": "on/off",
+     "ring": "step 0-3"
+    },
+    {
+     "label": "DCEN",
+     "key": "bDarkenCenter",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "STER",
+     "key": "bRedBlueStereo",
+     "push": "switch",
+     "ring": "on/off"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "n": 4,
+   "name": "VECT + FILTERS",
+   "group": "VECTORS",
+   "colour": [
+    0,
+    127,
+    40
+   ],
+   "knobs": [
+    {
+     "label": "MV X",
+     "key": "nMotionVectorsX",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MV Y",
+     "key": "nMotionVectorsY",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MV L",
+     "key": "mv_l",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MVDX",
+     "key": "mv_dx",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MVDY",
+     "key": "mv_dy",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MV R",
+     "key": "mv_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MV G",
+     "key": "mv_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MV B",
+     "key": "mv_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MV A",
+     "key": "mv_a",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "BRIT",
+     "key": "bBrighten",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "DARK",
+     "key": "bDarken",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "SOLR",
+     "key": "bSolarize",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "INV",
+     "key": "bInvert",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "BLR1",
+     "key": "b1x",
+     "push": "blur on/off",
+     "ring": "value"
+    },
+    {
+     "label": "BLED",
+     "key": "b1ed",
+     "push": "on/off",
+     "ring": "value"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "n": 5,
+   "name": "SHAPE 1",
+   "group": "SHAPE",
+   "colour": [
+    127,
+    0,
+    60
+   ],
+   "knobs": [
+    {
+     "label": "SIDE",
+     "key": "shapecode_0_sides",
+     "push": "shape on/off",
+     "ring": "step 3-100"
+    },
+    {
+     "label": "X",
+     "key": "shapecode_0_x",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "Y",
+     "key": "shapecode_0_y",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "RAD",
+     "key": "shapecode_0_rad",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ANG",
+     "key": "shapecode_0_ang",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "INST",
+     "key": "shapecode_0_num_inst",
+     "push": "on/off",
+     "ring": "step 1-1024"
+    },
+    {
+     "label": "TZOM",
+     "key": "shapecode_0_tex_zoom",
+     "push": "textured on/off",
+     "ring": "value"
+    },
+    {
+     "label": "TANG",
+     "key": "shapecode_0_tex_ang",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C R",
+     "key": "shapecode_0_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C G",
+     "key": "shapecode_0_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C B",
+     "key": "shapecode_0_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C A",
+     "key": "shapecode_0_a",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "EDGE",
+     "key": "shapecode_0_a2",
+     "push": "additive on/off",
+     "ring": "value, edge colour"
+    },
+    {
+     "label": "BORD",
+     "key": "shapecode_0_border_a",
+     "push": "thick on/off",
+     "ring": "value, border colour"
+    },
+    {
+     "label": "HUE",
+     "key": "vj_shape_hue",
+     "push": "hue on/off",
+     "ring": "hue wheel"
+    }
+   ],
+   "note": "r2 g2 b2 and border r g b: one HUE knob turns edge and border colours round the wheel together; each single value stays reachable by the API (POST /set)."
+  },
+  {
+   "n": 6,
+   "name": "SHAPE 2",
+   "group": "SHAPE",
+   "colour": [
+    127,
+    0,
+    60
+   ],
+   "knobs": [
+    {
+     "label": "SIDE",
+     "key": "shapecode_1_sides",
+     "push": "shape on/off",
+     "ring": "step 3-100"
+    },
+    {
+     "label": "X",
+     "key": "shapecode_1_x",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "Y",
+     "key": "shapecode_1_y",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "RAD",
+     "key": "shapecode_1_rad",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ANG",
+     "key": "shapecode_1_ang",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "INST",
+     "key": "shapecode_1_num_inst",
+     "push": "on/off",
+     "ring": "step 1-1024"
+    },
+    {
+     "label": "TZOM",
+     "key": "shapecode_1_tex_zoom",
+     "push": "textured on/off",
+     "ring": "value"
+    },
+    {
+     "label": "TANG",
+     "key": "shapecode_1_tex_ang",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C R",
+     "key": "shapecode_1_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C G",
+     "key": "shapecode_1_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C B",
+     "key": "shapecode_1_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C A",
+     "key": "shapecode_1_a",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "EDGE",
+     "key": "shapecode_1_a2",
+     "push": "additive on/off",
+     "ring": "value, edge colour"
+    },
+    {
+     "label": "BORD",
+     "key": "shapecode_1_border_a",
+     "push": "thick on/off",
+     "ring": "value, border colour"
+    },
+    {
+     "label": "HUE",
+     "key": "vj_shape_hue",
+     "push": "hue on/off",
+     "ring": "hue wheel"
+    }
+   ],
+   "note": "r2 g2 b2 and border r g b: one HUE knob turns edge and border colours round the wheel together; each single value stays reachable by the API (POST /set)."
+  },
+  {
+   "n": 7,
+   "name": "SHAPE 3",
+   "group": "SHAPE",
+   "colour": [
+    127,
+    0,
+    60
+   ],
+   "knobs": [
+    {
+     "label": "SIDE",
+     "key": "shapecode_2_sides",
+     "push": "shape on/off",
+     "ring": "step 3-100"
+    },
+    {
+     "label": "X",
+     "key": "shapecode_2_x",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "Y",
+     "key": "shapecode_2_y",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "RAD",
+     "key": "shapecode_2_rad",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ANG",
+     "key": "shapecode_2_ang",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "INST",
+     "key": "shapecode_2_num_inst",
+     "push": "on/off",
+     "ring": "step 1-1024"
+    },
+    {
+     "label": "TZOM",
+     "key": "shapecode_2_tex_zoom",
+     "push": "textured on/off",
+     "ring": "value"
+    },
+    {
+     "label": "TANG",
+     "key": "shapecode_2_tex_ang",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C R",
+     "key": "shapecode_2_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C G",
+     "key": "shapecode_2_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C B",
+     "key": "shapecode_2_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C A",
+     "key": "shapecode_2_a",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "EDGE",
+     "key": "shapecode_2_a2",
+     "push": "additive on/off",
+     "ring": "value, edge colour"
+    },
+    {
+     "label": "BORD",
+     "key": "shapecode_2_border_a",
+     "push": "thick on/off",
+     "ring": "value, border colour"
+    },
+    {
+     "label": "HUE",
+     "key": "vj_shape_hue",
+     "push": "hue on/off",
+     "ring": "hue wheel"
+    }
+   ],
+   "note": "r2 g2 b2 and border r g b: one HUE knob turns edge and border colours round the wheel together; each single value stays reachable by the API (POST /set)."
+  },
+  {
+   "n": 8,
+   "name": "SHAPE 4",
+   "group": "SHAPE",
+   "colour": [
+    127,
+    0,
+    60
+   ],
+   "knobs": [
+    {
+     "label": "SIDE",
+     "key": "shapecode_3_sides",
+     "push": "shape on/off",
+     "ring": "step 3-100"
+    },
+    {
+     "label": "X",
+     "key": "shapecode_3_x",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "Y",
+     "key": "shapecode_3_y",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "RAD",
+     "key": "shapecode_3_rad",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ANG",
+     "key": "shapecode_3_ang",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "INST",
+     "key": "shapecode_3_num_inst",
+     "push": "on/off",
+     "ring": "step 1-1024"
+    },
+    {
+     "label": "TZOM",
+     "key": "shapecode_3_tex_zoom",
+     "push": "textured on/off",
+     "ring": "value"
+    },
+    {
+     "label": "TANG",
+     "key": "shapecode_3_tex_ang",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C R",
+     "key": "shapecode_3_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C G",
+     "key": "shapecode_3_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C B",
+     "key": "shapecode_3_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "C A",
+     "key": "shapecode_3_a",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "EDGE",
+     "key": "shapecode_3_a2",
+     "push": "additive on/off",
+     "ring": "value, edge colour"
+    },
+    {
+     "label": "BORD",
+     "key": "shapecode_3_border_a",
+     "push": "thick on/off",
+     "ring": "value, border colour"
+    },
+    {
+     "label": "HUE",
+     "key": "vj_shape_hue",
+     "push": "hue on/off",
+     "ring": "hue wheel"
+    }
+   ],
+   "note": "r2 g2 b2 and border r g b: one HUE knob turns edge and border colours round the wheel together; each single value stays reachable by the API (POST /set)."
+  },
+  {
+   "n": 9,
+   "name": "WAVE 1",
+   "group": "WAVES",
+   "colour": [
+    40,
+    70,
+    127
+   ],
+   "knobs": [
+    {
+     "label": "SAMP",
+     "key": "wavecode_0_samples",
+     "push": "wave on/off",
+     "ring": "step 2-512"
+    },
+    {
+     "label": "SEP",
+     "key": "wavecode_0_sep",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SIZE",
+     "key": "wavecode_0_scaling",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SMTH",
+     "key": "wavecode_0_smoothing",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "RED",
+     "key": "wavecode_0_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "GRN",
+     "key": "wavecode_0_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "BLU",
+     "key": "wavecode_0_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ALFA",
+     "key": "wavecode_0_a",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SPEC",
+     "key": "wavecode_0_bSpectrum",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "DOTS",
+     "key": "wavecode_0_bUseDots",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "THCK",
+     "key": "wavecode_0_bDrawThick",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "ADD",
+     "key": "wavecode_0_bAdditive",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "OFFX",
+     "key": "vj_wave_x",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "OFFY",
+     "key": "vj_wave_y",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "GAIN",
+     "key": "vj_wave_gain",
+     "push": "on/off",
+     "ring": "value"
+    }
+   ],
+   "note": "OFFX, OFFY, GAIN are ours: added to the wave's x, y and the sound it draws, after its own code."
+  },
+  {
+   "n": 10,
+   "name": "WAVE 2",
+   "group": "WAVES",
+   "colour": [
+    40,
+    70,
+    127
+   ],
+   "knobs": [
+    {
+     "label": "SAMP",
+     "key": "wavecode_1_samples",
+     "push": "wave on/off",
+     "ring": "step 2-512"
+    },
+    {
+     "label": "SEP",
+     "key": "wavecode_1_sep",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SIZE",
+     "key": "wavecode_1_scaling",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SMTH",
+     "key": "wavecode_1_smoothing",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "RED",
+     "key": "wavecode_1_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "GRN",
+     "key": "wavecode_1_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "BLU",
+     "key": "wavecode_1_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ALFA",
+     "key": "wavecode_1_a",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SPEC",
+     "key": "wavecode_1_bSpectrum",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "DOTS",
+     "key": "wavecode_1_bUseDots",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "THCK",
+     "key": "wavecode_1_bDrawThick",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "ADD",
+     "key": "wavecode_1_bAdditive",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "OFFX",
+     "key": "vj_wave_x",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "OFFY",
+     "key": "vj_wave_y",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "GAIN",
+     "key": "vj_wave_gain",
+     "push": "on/off",
+     "ring": "value"
+    }
+   ],
+   "note": "OFFX, OFFY, GAIN are ours: added to the wave's x, y and the sound it draws, after its own code."
+  },
+  {
+   "n": 11,
+   "name": "WAVE 3",
+   "group": "WAVES",
+   "colour": [
+    40,
+    70,
+    127
+   ],
+   "knobs": [
+    {
+     "label": "SAMP",
+     "key": "wavecode_2_samples",
+     "push": "wave on/off",
+     "ring": "step 2-512"
+    },
+    {
+     "label": "SEP",
+     "key": "wavecode_2_sep",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SIZE",
+     "key": "wavecode_2_scaling",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SMTH",
+     "key": "wavecode_2_smoothing",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "RED",
+     "key": "wavecode_2_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "GRN",
+     "key": "wavecode_2_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "BLU",
+     "key": "wavecode_2_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ALFA",
+     "key": "wavecode_2_a",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SPEC",
+     "key": "wavecode_2_bSpectrum",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "DOTS",
+     "key": "wavecode_2_bUseDots",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "THCK",
+     "key": "wavecode_2_bDrawThick",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "ADD",
+     "key": "wavecode_2_bAdditive",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "OFFX",
+     "key": "vj_wave_x",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "OFFY",
+     "key": "vj_wave_y",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "GAIN",
+     "key": "vj_wave_gain",
+     "push": "on/off",
+     "ring": "value"
+    }
+   ],
+   "note": "OFFX, OFFY, GAIN are ours: added to the wave's x, y and the sound it draws, after its own code."
+  },
+  {
+   "n": 12,
+   "name": "WAVE 4",
+   "group": "WAVES",
+   "colour": [
+    40,
+    70,
+    127
+   ],
+   "knobs": [
+    {
+     "label": "SAMP",
+     "key": "wavecode_3_samples",
+     "push": "wave on/off",
+     "ring": "step 2-512"
+    },
+    {
+     "label": "SEP",
+     "key": "wavecode_3_sep",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SIZE",
+     "key": "wavecode_3_scaling",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SMTH",
+     "key": "wavecode_3_smoothing",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "RED",
+     "key": "wavecode_3_r",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "GRN",
+     "key": "wavecode_3_g",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "BLU",
+     "key": "wavecode_3_b",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ALFA",
+     "key": "wavecode_3_a",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SPEC",
+     "key": "wavecode_3_bSpectrum",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "DOTS",
+     "key": "wavecode_3_bUseDots",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "THCK",
+     "key": "wavecode_3_bDrawThick",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "ADD",
+     "key": "wavecode_3_bAdditive",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "OFFX",
+     "key": "vj_wave_x",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "OFFY",
+     "key": "vj_wave_y",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "GAIN",
+     "key": "vj_wave_gain",
+     "push": "on/off",
+     "ring": "value"
+    }
+   ],
+   "note": "OFFX, OFFY, GAIN are ours: added to the wave's x, y and the sound it draws, after its own code."
+  },
+  {
+   "n": 13,
+   "name": "SOUND",
+   "group": "SOUND",
+   "colour": [
+    127,
+    127,
+    0
+   ],
+   "knobs": [
+    {
+     "label": "IN",
+     "key": "vj_in_level",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "THRU",
+     "key": "vj_thru_level",
+     "push": "thru on/off",
+     "ring": "value"
+    },
+    {
+     "label": "BASS",
+     "key": "vj_bass_gain",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MID",
+     "key": "vj_mid_gain",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "TREB",
+     "key": "vj_treb_gain",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ATT",
+     "key": "vj_attack",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "REL",
+     "key": "vj_release",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "BEAT",
+     "key": "vj_beat_sens",
+     "push": "beat detect on/off",
+     "ring": "value"
+    },
+    {
+     "label": "BDIV",
+     "key": "vj_beat_div",
+     "push": "on/off",
+     "ring": "1 2 4 8"
+    },
+    {
+     "label": "CUTL",
+     "key": "fHardCutLoudnessThresh",
+     "push": "hard cuts on/off",
+     "ring": "value"
+    },
+    {
+     "label": "CUTH",
+     "key": "fHardCutHalflife",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SMTH",
+     "key": "vj_level_smooth",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "LAT",
+     "key": "vj_av_offset",
+     "push": "on/off",
+     "ring": "\u00b1100 ms"
+    },
+    {
+     "label": "GATE",
+     "key": "vj_gate",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "TILT",
+     "key": "vj_spectrum_tilt",
+     "push": "on/off",
+     "ring": "value"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "n": 14,
+   "name": "PRESET",
+   "group": "PRESET",
+   "colour": [
+    127,
+    127,
+    127
+   ],
+   "knobs": [
+    {
+     "label": "PRST",
+     "key": "vj_preset",
+     "push": "load the one shown",
+     "ring": "position in list"
+    },
+    {
+     "label": "BANK",
+     "key": "vj_folder",
+     "push": "open folder",
+     "ring": "value"
+    },
+    {
+     "label": "BLND",
+     "key": "fBlendTimeUser",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ABLD",
+     "key": "fBlendTimeAuto",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "TIME",
+     "key": "fTimeBetweenPresets",
+     "push": "auto change on/off",
+     "ring": "value"
+    },
+    {
+     "label": "RAND",
+     "key": "fTimeBetweenPresetsRand",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SEQ",
+     "key": "bSequentialPresetOrder",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "LOCK",
+     "key": "bPresetLockOnAtStartup",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "RATE",
+     "key": "fRating",
+     "push": "favourite on/off",
+     "ring": "0-5 stars"
+    },
+    {
+     "label": "MESX",
+     "key": "nGridX",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MESY",
+     "key": "nGridY",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "FAV",
+     "key": "vj_fav_only",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "SHUF",
+     "key": "vj_shuffle",
+     "push": "random preset now",
+     "ring": "-"
+    },
+    {
+     "label": "BACK",
+     "key": "vj_history",
+     "push": "go to the one shown",
+     "ring": "history"
+    },
+    {
+     "label": "ALL",
+     "key": "vj_all_override",
+     "push": "all overrides",
+     "ring": "count"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "n": 15,
+   "name": "Q CHANNELS",
+   "group": "Q",
+   "colour": [
+    60,
+    127,
+    110
+   ],
+   "knobs": [
+    {
+     "label": "Q1",
+     "key": "q1",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q2",
+     "key": "q2",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q3",
+     "key": "q3",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q4",
+     "key": "q4",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q5",
+     "key": "q5",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q6",
+     "key": "q6",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q7",
+     "key": "q7",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q8",
+     "key": "q8",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q9",
+     "key": "q9",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q10",
+     "key": "q10",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q11",
+     "key": "q11",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q12",
+     "key": "q12",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q13",
+     "key": "q13",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q14",
+     "key": "q14",
+     "push": "on/off",
+     "ring": "offset"
+    },
+    {
+     "label": "Q15",
+     "key": "q15",
+     "push": "on/off",
+     "ring": "offset"
+    }
+   ],
+   "note": "q1..q15 are the preset's own channels (its per-frame code drives shapes, waves and shaders from them); a knob ADDS an offset after the per-frame code. Very strong on modern presets, meaningless on some."
+  },
+  {
+   "n": 16,
+   "name": "PATTERN A",
+   "group": "PATTERN",
+   "colour": [
+    127,
+    30,
+    10
+   ],
+   "knobs": [
+    {
+     "label": "BAND",
+     "key": "pat_bands",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "WIDE",
+     "key": "pat_width_spread",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ORDR",
+     "key": "pat_order",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "RED",
+     "key": "pat_red",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "OCHR",
+     "key": "pat_ochre",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "BLK",
+     "key": "pat_black",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "LINE",
+     "key": "pat_white_line",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "CURV",
+     "key": "pat_curve",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SHIN",
+     "key": "pat_shine",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "SCRL",
+     "key": "pat_scroll",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ROT",
+     "key": "pat_rotate",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "TILT",
+     "key": "pat_tilt",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "LEAF",
+     "key": "pat_leaf_size",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "LFN",
+     "key": "pat_leaf_count",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MUT",
+     "key": "pat_mutation",
+     "push": "next seed 1..16",
+     "ring": "seed walk"
+    }
+   ],
+   "note": "MUT: TURN = the seeded walk (16 steps); PUSH = NEXT seed, 1..16 then 1 again, never random: the seed number is shown on the OLED and written into the take log, so a take can be repeated."
+  },
+  {
+   "n": 17,
+   "name": "PATTERN B",
+   "group": "PATTERN",
+   "colour": [
+    127,
+    30,
+    10
+   ],
+   "knobs": [
+    {
+     "label": "KALS",
+     "key": "pat_kaleido",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "MIRR",
+     "key": "pat_mirror",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "TILE",
+     "key": "pat_tile",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "ZOOM",
+     "key": "pat_zoom",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "GLOW",
+     "key": "pat_glow",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "TRNS",
+     "key": "pat_transparency",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "CUT",
+     "key": "pat_beat_cut",
+     "push": "switch",
+     "ring": "on/off"
+    },
+    {
+     "label": "CDIV",
+     "key": "pat_cut_div",
+     "push": "on/off",
+     "ring": "1 2 4 8"
+    },
+    {
+     "label": "POOL",
+     "key": "pat_pool",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "S>SC",
+     "key": "pat_snd_scroll",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "S>WD",
+     "key": "pat_snd_width",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "S>GL",
+     "key": "pat_snd_glow",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "FEED",
+     "key": "pat_feed",
+     "push": "MILKDROP WAY on/off",
+     "ring": "value"
+    },
+    {
+     "label": "FAMT",
+     "key": "pat_feed_amount",
+     "push": "on/off",
+     "ring": "value"
+    },
+    {
+     "label": "WARM",
+     "key": "pat_warmth",
+     "push": "on/off",
+     "ring": "value"
+    }
+   ],
+   "note": "WARM: 1 = the colours as the eye sees the clip (warm bulbs), 0 = white-balanced. The seed is on the PUSH of MUT (page 16). The two sound ways: CUT (switch) = BEAT CUT, a hard cut every CDIV beats (1 2 4 8) to another of POOL variations; FEED PUSH = the MILKDROP WAY (the pattern painted into the preset's feedback buffer every frame), FEED TURN = how much per frame, FAMT = how much the bass drives it."
+  }
+ ],
+ "params": [
+  {
+   "group": "MOTION",
+   "key": "zoom",
+   "var": "zoom",
+   "default": 1.0,
+   "range": "0.5..2",
+   "kind": "f",
+   "what": "inward/outward motion per frame; >1 flies in"
+  },
+  {
+   "group": "MOTION",
+   "key": "fZoomExponent",
+   "var": "zoomexp",
+   "default": 1.0,
+   "range": "0.25..4",
+   "kind": "f",
+   "what": "how zoom bends with distance from centre"
+  },
+  {
+   "group": "MOTION",
+   "key": "rot",
+   "var": "rot",
+   "default": 0.0,
+   "range": "-1..1",
+   "kind": "f",
+   "what": "rotation per frame"
+  },
+  {
+   "group": "MOTION",
+   "key": "warp",
+   "var": "warp",
+   "default": 1.0,
+   "range": "0..5",
+   "kind": "f",
+   "what": "amount of the wobbly warp"
+  },
+  {
+   "group": "MOTION",
+   "key": "fWarpAnimSpeed",
+   "var": "",
+   "default": 1.0,
+   "range": "0..5",
+   "kind": "f",
+   "what": "speed of the warp animation (preset value only, no eq var)"
+  },
+  {
+   "group": "MOTION",
+   "key": "fWarpScale",
+   "var": "",
+   "default": 1.0,
+   "range": "0.1..5",
+   "kind": "f",
+   "what": "size of the warp ripples (preset value only)"
+  },
+  {
+   "group": "MOTION",
+   "key": "cx",
+   "var": "cx",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre of zoom/rotation, x"
+  },
+  {
+   "group": "MOTION",
+   "key": "cy",
+   "var": "cy",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre of zoom/rotation, y"
+  },
+  {
+   "group": "MOTION",
+   "key": "dx",
+   "var": "dx",
+   "default": 0.0,
+   "range": "-0.1..0.1",
+   "kind": "f",
+   "what": "push sideways per frame"
+  },
+  {
+   "group": "MOTION",
+   "key": "dy",
+   "var": "dy",
+   "default": 0.0,
+   "range": "-0.1..0.1",
+   "kind": "f",
+   "what": "push up/down per frame"
+  },
+  {
+   "group": "MOTION",
+   "key": "sx",
+   "var": "sx",
+   "default": 1.0,
+   "range": "0.8..1.2",
+   "kind": "f",
+   "what": "stretch x per frame"
+  },
+  {
+   "group": "MOTION",
+   "key": "sy",
+   "var": "sy",
+   "default": 1.0,
+   "range": "0.8..1.2",
+   "kind": "f",
+   "what": "stretch y per frame"
+  },
+  {
+   "group": "MOTION",
+   "key": "bTexWrap",
+   "var": "wrap",
+   "default": 1,
+   "range": "0/1",
+   "kind": "b",
+   "what": "picture wraps at the edges (else smears)"
+  },
+  {
+   "group": "MOTION",
+   "key": "bDarkenCenter",
+   "var": "darken_center",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "darken the centre a little each frame"
+  },
+  {
+   "group": "LOOK",
+   "key": "fDecay",
+   "var": "decay",
+   "default": 0.98,
+   "range": "0.9..1",
+   "kind": "f",
+   "what": "how fast old frames fade (1 = never)"
+  },
+  {
+   "group": "LOOK",
+   "key": "fGammaAdj",
+   "var": "gamma",
+   "default": 2.0,
+   "range": "1..4",
+   "kind": "f",
+   "what": "brightness of the final picture"
+  },
+  {
+   "group": "LOOK",
+   "key": "fVideoEchoZoom",
+   "var": "echo_zoom",
+   "default": 2.0,
+   "range": "0.5..4",
+   "kind": "f",
+   "what": "size of the echo copy"
+  },
+  {
+   "group": "LOOK",
+   "key": "fVideoEchoAlpha",
+   "var": "echo_alpha",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "strength of the echo copy"
+  },
+  {
+   "group": "LOOK",
+   "key": "nVideoEchoOrientation",
+   "var": "echo_orient",
+   "default": 0,
+   "range": "0..3",
+   "kind": "i",
+   "what": "echo flipped: none, x, y, both"
+  },
+  {
+   "group": "LOOK",
+   "key": "bRedBlueStereo",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "red/blue 3D glasses mode"
+  },
+  {
+   "group": "LOOK",
+   "key": "bBrighten",
+   "var": "brighten",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "filter: brighten"
+  },
+  {
+   "group": "LOOK",
+   "key": "bDarken",
+   "var": "darken",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "filter: darken"
+  },
+  {
+   "group": "LOOK",
+   "key": "bSolarize",
+   "var": "solarize",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "filter: solarize"
+  },
+  {
+   "group": "LOOK",
+   "key": "bInvert",
+   "var": "invert",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "filter: invert"
+  },
+  {
+   "group": "LOOK",
+   "key": "fShader",
+   "var": "",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "old MilkDrop 1 colour-shift amount"
+  },
+  {
+   "group": "LOOK",
+   "key": "b1n",
+   "var": "blur1_min",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "blur 1 range low (shader presets)"
+  },
+  {
+   "group": "LOOK",
+   "key": "b1x",
+   "var": "blur1_max",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "blur 1 range high"
+  },
+  {
+   "group": "LOOK",
+   "key": "b2n",
+   "var": "blur2_min",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "blur 2 range low"
+  },
+  {
+   "group": "LOOK",
+   "key": "b2x",
+   "var": "blur2_max",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "blur 2 range high"
+  },
+  {
+   "group": "LOOK",
+   "key": "b3n",
+   "var": "blur3_min",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "blur 3 range low"
+  },
+  {
+   "group": "LOOK",
+   "key": "b3x",
+   "var": "blur3_max",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "blur 3 range high"
+  },
+  {
+   "group": "LOOK",
+   "key": "b1ed",
+   "var": "blur1_edge_darken",
+   "default": 0.25,
+   "range": "0..1",
+   "kind": "f",
+   "what": "darken edges of blur 1"
+  },
+  {
+   "group": "WAVE",
+   "key": "nWaveMode",
+   "var": "wave_mode",
+   "default": 0,
+   "range": "0..7",
+   "kind": "i",
+   "what": "the built-in waveform's shape (8 kinds)"
+  },
+  {
+   "group": "WAVE",
+   "key": "fWaveAlpha",
+   "var": "wave_a",
+   "default": 0.8,
+   "range": "0..1",
+   "kind": "f",
+   "what": "waveform opacity"
+  },
+  {
+   "group": "WAVE",
+   "key": "fWaveScale",
+   "var": "",
+   "default": 1.0,
+   "range": "0.1..5",
+   "kind": "f",
+   "what": "waveform size"
+  },
+  {
+   "group": "WAVE",
+   "key": "fWaveSmoothing",
+   "var": "",
+   "default": 0.75,
+   "range": "0..0.9",
+   "kind": "f",
+   "what": "waveform smoothing"
+  },
+  {
+   "group": "WAVE",
+   "key": "fWaveParam",
+   "var": "wave_mystery",
+   "default": 0.0,
+   "range": "-1..1",
+   "kind": "f",
+   "what": "the 'mystery' parameter; meaning depends on mode"
+  },
+  {
+   "group": "WAVE",
+   "key": "wave_x",
+   "var": "wave_x",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "waveform position x"
+  },
+  {
+   "group": "WAVE",
+   "key": "wave_y",
+   "var": "wave_y",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "waveform position y"
+  },
+  {
+   "group": "WAVE",
+   "key": "wave_r",
+   "var": "wave_r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "waveform red"
+  },
+  {
+   "group": "WAVE",
+   "key": "wave_g",
+   "var": "wave_g",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "waveform green"
+  },
+  {
+   "group": "WAVE",
+   "key": "wave_b",
+   "var": "wave_b",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "waveform blue"
+  },
+  {
+   "group": "WAVE",
+   "key": "bWaveThick",
+   "var": "wave_thick",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "thick lines"
+  },
+  {
+   "group": "WAVE",
+   "key": "bWaveDots",
+   "var": "wave_usedots",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "dots instead of lines"
+  },
+  {
+   "group": "WAVE",
+   "key": "bAdditiveWaves",
+   "var": "wave_additive",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "additive drawing (glows)"
+  },
+  {
+   "group": "WAVE",
+   "key": "bMaximizeWaveColor",
+   "var": "wave_brighten",
+   "default": 1,
+   "range": "0/1",
+   "kind": "b",
+   "what": "push the colour to full brightness"
+  },
+  {
+   "group": "WAVE",
+   "key": "bModWaveAlphaByVolume",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "opacity follows loudness"
+  },
+  {
+   "group": "WAVE",
+   "key": "fModWaveAlphaStart",
+   "var": "",
+   "default": 0.75,
+   "range": "0..2",
+   "kind": "f",
+   "what": "loudness where opacity starts"
+  },
+  {
+   "group": "WAVE",
+   "key": "fModWaveAlphaEnd",
+   "var": "",
+   "default": 0.95,
+   "range": "0..2",
+   "kind": "f",
+   "what": "loudness where opacity is full"
+  },
+  {
+   "group": "BORDERS",
+   "key": "ob_size",
+   "var": "ob_size",
+   "default": 0.01,
+   "range": "0..0.5",
+   "kind": "f",
+   "what": "outer border width"
+  },
+  {
+   "group": "BORDERS",
+   "key": "ob_r",
+   "var": "ob_r",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "outer border red"
+  },
+  {
+   "group": "BORDERS",
+   "key": "ob_g",
+   "var": "ob_g",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "outer border green"
+  },
+  {
+   "group": "BORDERS",
+   "key": "ob_b",
+   "var": "ob_b",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "outer border blue"
+  },
+  {
+   "group": "BORDERS",
+   "key": "ob_a",
+   "var": "ob_a",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "outer border opacity"
+  },
+  {
+   "group": "BORDERS",
+   "key": "ib_size",
+   "var": "ib_size",
+   "default": 0.01,
+   "range": "0..0.5",
+   "kind": "f",
+   "what": "inner border width"
+  },
+  {
+   "group": "BORDERS",
+   "key": "ib_r",
+   "var": "ib_r",
+   "default": 0.25,
+   "range": "0..1",
+   "kind": "f",
+   "what": "inner border red"
+  },
+  {
+   "group": "BORDERS",
+   "key": "ib_g",
+   "var": "ib_g",
+   "default": 0.25,
+   "range": "0..1",
+   "kind": "f",
+   "what": "inner border green"
+  },
+  {
+   "group": "BORDERS",
+   "key": "ib_b",
+   "var": "ib_b",
+   "default": 0.25,
+   "range": "0..1",
+   "kind": "f",
+   "what": "inner border blue"
+  },
+  {
+   "group": "BORDERS",
+   "key": "ib_a",
+   "var": "ib_a",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "inner border opacity"
+  },
+  {
+   "group": "VECTORS",
+   "key": "nMotionVectorsX",
+   "var": "mv_x",
+   "default": 12,
+   "range": "0..64",
+   "kind": "f",
+   "what": "motion-vector grid columns"
+  },
+  {
+   "group": "VECTORS",
+   "key": "nMotionVectorsY",
+   "var": "mv_y",
+   "default": 9,
+   "range": "0..48",
+   "kind": "f",
+   "what": "motion-vector grid rows"
+  },
+  {
+   "group": "VECTORS",
+   "key": "mv_dx",
+   "var": "mv_dx",
+   "default": 0.0,
+   "range": "-1..1",
+   "kind": "f",
+   "what": "grid offset x"
+  },
+  {
+   "group": "VECTORS",
+   "key": "mv_dy",
+   "var": "mv_dy",
+   "default": 0.0,
+   "range": "-1..1",
+   "kind": "f",
+   "what": "grid offset y"
+  },
+  {
+   "group": "VECTORS",
+   "key": "mv_l",
+   "var": "mv_l",
+   "default": 0.9,
+   "range": "0..5",
+   "kind": "f",
+   "what": "length of the trails"
+  },
+  {
+   "group": "VECTORS",
+   "key": "mv_r",
+   "var": "mv_r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "red"
+  },
+  {
+   "group": "VECTORS",
+   "key": "mv_g",
+   "var": "mv_g",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "green"
+  },
+  {
+   "group": "VECTORS",
+   "key": "mv_b",
+   "var": "mv_b",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "blue"
+  },
+  {
+   "group": "VECTORS",
+   "key": "mv_a",
+   "var": "mv_a",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "opacity (0 = off)"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_enabled",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "this wave on"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_samples",
+   "var": "samples",
+   "default": 512,
+   "range": "2..512",
+   "kind": "i",
+   "what": "points drawn"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_sep",
+   "var": "sep",
+   "default": 0,
+   "range": "0..256",
+   "kind": "i",
+   "what": "left/right channel separation"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_scaling",
+   "var": "scaling",
+   "default": 1.0,
+   "range": "0..5",
+   "kind": "f",
+   "what": "size"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_smoothing",
+   "var": "smoothing",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "smoothing"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_r",
+   "var": "r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "red"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_g",
+   "var": "g",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "green"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_b",
+   "var": "b",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "blue"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_a",
+   "var": "a",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "opacity"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_bSpectrum",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "spectrum instead of waveform"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_bUseDots",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "dots"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_bDrawThick",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "thick"
+  },
+  {
+   "group": "CUSTOM WAVE 1",
+   "key": "wavecode_0_bAdditive",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "additive"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_enabled",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "this wave on"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_samples",
+   "var": "samples",
+   "default": 512,
+   "range": "2..512",
+   "kind": "i",
+   "what": "points drawn"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_sep",
+   "var": "sep",
+   "default": 0,
+   "range": "0..256",
+   "kind": "i",
+   "what": "left/right channel separation"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_scaling",
+   "var": "scaling",
+   "default": 1.0,
+   "range": "0..5",
+   "kind": "f",
+   "what": "size"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_smoothing",
+   "var": "smoothing",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "smoothing"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_r",
+   "var": "r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "red"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_g",
+   "var": "g",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "green"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_b",
+   "var": "b",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "blue"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_a",
+   "var": "a",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "opacity"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_bSpectrum",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "spectrum instead of waveform"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_bUseDots",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "dots"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_bDrawThick",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "thick"
+  },
+  {
+   "group": "CUSTOM WAVE 2",
+   "key": "wavecode_1_bAdditive",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "additive"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_enabled",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "this wave on"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_samples",
+   "var": "samples",
+   "default": 512,
+   "range": "2..512",
+   "kind": "i",
+   "what": "points drawn"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_sep",
+   "var": "sep",
+   "default": 0,
+   "range": "0..256",
+   "kind": "i",
+   "what": "left/right channel separation"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_scaling",
+   "var": "scaling",
+   "default": 1.0,
+   "range": "0..5",
+   "kind": "f",
+   "what": "size"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_smoothing",
+   "var": "smoothing",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "smoothing"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_r",
+   "var": "r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "red"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_g",
+   "var": "g",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "green"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_b",
+   "var": "b",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "blue"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_a",
+   "var": "a",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "opacity"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_bSpectrum",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "spectrum instead of waveform"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_bUseDots",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "dots"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_bDrawThick",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "thick"
+  },
+  {
+   "group": "CUSTOM WAVE 3",
+   "key": "wavecode_2_bAdditive",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "additive"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_enabled",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "this wave on"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_samples",
+   "var": "samples",
+   "default": 512,
+   "range": "2..512",
+   "kind": "i",
+   "what": "points drawn"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_sep",
+   "var": "sep",
+   "default": 0,
+   "range": "0..256",
+   "kind": "i",
+   "what": "left/right channel separation"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_scaling",
+   "var": "scaling",
+   "default": 1.0,
+   "range": "0..5",
+   "kind": "f",
+   "what": "size"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_smoothing",
+   "var": "smoothing",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "smoothing"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_r",
+   "var": "r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "red"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_g",
+   "var": "g",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "green"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_b",
+   "var": "b",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "blue"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_a",
+   "var": "a",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "opacity"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_bSpectrum",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "spectrum instead of waveform"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_bUseDots",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "dots"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_bDrawThick",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "thick"
+  },
+  {
+   "group": "CUSTOM WAVE 4",
+   "key": "wavecode_3_bAdditive",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "additive"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_enabled",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "this shape on"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_sides",
+   "var": "sides",
+   "default": 4,
+   "range": "3..100",
+   "kind": "i",
+   "what": "number of sides (100 = circle)"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_x",
+   "var": "x",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "position x"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_y",
+   "var": "y",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "position y"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_rad",
+   "var": "rad",
+   "default": 0.1,
+   "range": "0..1",
+   "kind": "f",
+   "what": "radius"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_ang",
+   "var": "ang",
+   "default": 0.0,
+   "range": "0..6.28",
+   "kind": "f",
+   "what": "angle"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_num_inst",
+   "var": "num_inst",
+   "default": 1,
+   "range": "1..1024",
+   "kind": "i",
+   "what": "instances (copies)"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_textured",
+   "var": "textured",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "filled with the picture itself"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_tex_zoom",
+   "var": "tex_zoom",
+   "default": 1.0,
+   "range": "0.1..5",
+   "kind": "f",
+   "what": "texture zoom"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_tex_ang",
+   "var": "tex_ang",
+   "default": 0.0,
+   "range": "0..6.28",
+   "kind": "f",
+   "what": "texture angle"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_additive",
+   "var": "additive",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "additive"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_thickOutline",
+   "var": "thickoutline",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "thick border"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_r",
+   "var": "r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre red"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_g",
+   "var": "g",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre green"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_b",
+   "var": "b",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre blue"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_a",
+   "var": "a",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre opacity"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_r2",
+   "var": "r2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge red"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_g2",
+   "var": "g2",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge green"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_b2",
+   "var": "b2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge blue"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_a2",
+   "var": "a2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge opacity"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_border_r",
+   "var": "border_r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border red"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_border_g",
+   "var": "border_g",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border green"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_border_b",
+   "var": "border_b",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border blue"
+  },
+  {
+   "group": "SHAPE 1",
+   "key": "shapecode_0_border_a",
+   "var": "border_a",
+   "default": 0.1,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border opacity"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_enabled",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "this shape on"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_sides",
+   "var": "sides",
+   "default": 4,
+   "range": "3..100",
+   "kind": "i",
+   "what": "number of sides (100 = circle)"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_x",
+   "var": "x",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "position x"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_y",
+   "var": "y",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "position y"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_rad",
+   "var": "rad",
+   "default": 0.1,
+   "range": "0..1",
+   "kind": "f",
+   "what": "radius"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_ang",
+   "var": "ang",
+   "default": 0.0,
+   "range": "0..6.28",
+   "kind": "f",
+   "what": "angle"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_num_inst",
+   "var": "num_inst",
+   "default": 1,
+   "range": "1..1024",
+   "kind": "i",
+   "what": "instances (copies)"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_textured",
+   "var": "textured",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "filled with the picture itself"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_tex_zoom",
+   "var": "tex_zoom",
+   "default": 1.0,
+   "range": "0.1..5",
+   "kind": "f",
+   "what": "texture zoom"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_tex_ang",
+   "var": "tex_ang",
+   "default": 0.0,
+   "range": "0..6.28",
+   "kind": "f",
+   "what": "texture angle"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_additive",
+   "var": "additive",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "additive"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_thickOutline",
+   "var": "thickoutline",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "thick border"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_r",
+   "var": "r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre red"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_g",
+   "var": "g",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre green"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_b",
+   "var": "b",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre blue"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_a",
+   "var": "a",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre opacity"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_r2",
+   "var": "r2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge red"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_g2",
+   "var": "g2",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge green"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_b2",
+   "var": "b2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge blue"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_a2",
+   "var": "a2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge opacity"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_border_r",
+   "var": "border_r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border red"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_border_g",
+   "var": "border_g",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border green"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_border_b",
+   "var": "border_b",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border blue"
+  },
+  {
+   "group": "SHAPE 2",
+   "key": "shapecode_1_border_a",
+   "var": "border_a",
+   "default": 0.1,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border opacity"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_enabled",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "this shape on"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_sides",
+   "var": "sides",
+   "default": 4,
+   "range": "3..100",
+   "kind": "i",
+   "what": "number of sides (100 = circle)"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_x",
+   "var": "x",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "position x"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_y",
+   "var": "y",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "position y"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_rad",
+   "var": "rad",
+   "default": 0.1,
+   "range": "0..1",
+   "kind": "f",
+   "what": "radius"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_ang",
+   "var": "ang",
+   "default": 0.0,
+   "range": "0..6.28",
+   "kind": "f",
+   "what": "angle"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_num_inst",
+   "var": "num_inst",
+   "default": 1,
+   "range": "1..1024",
+   "kind": "i",
+   "what": "instances (copies)"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_textured",
+   "var": "textured",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "filled with the picture itself"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_tex_zoom",
+   "var": "tex_zoom",
+   "default": 1.0,
+   "range": "0.1..5",
+   "kind": "f",
+   "what": "texture zoom"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_tex_ang",
+   "var": "tex_ang",
+   "default": 0.0,
+   "range": "0..6.28",
+   "kind": "f",
+   "what": "texture angle"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_additive",
+   "var": "additive",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "additive"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_thickOutline",
+   "var": "thickoutline",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "thick border"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_r",
+   "var": "r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre red"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_g",
+   "var": "g",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre green"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_b",
+   "var": "b",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre blue"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_a",
+   "var": "a",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre opacity"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_r2",
+   "var": "r2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge red"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_g2",
+   "var": "g2",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge green"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_b2",
+   "var": "b2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge blue"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_a2",
+   "var": "a2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge opacity"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_border_r",
+   "var": "border_r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border red"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_border_g",
+   "var": "border_g",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border green"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_border_b",
+   "var": "border_b",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border blue"
+  },
+  {
+   "group": "SHAPE 3",
+   "key": "shapecode_2_border_a",
+   "var": "border_a",
+   "default": 0.1,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border opacity"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_enabled",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "this shape on"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_sides",
+   "var": "sides",
+   "default": 4,
+   "range": "3..100",
+   "kind": "i",
+   "what": "number of sides (100 = circle)"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_x",
+   "var": "x",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "position x"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_y",
+   "var": "y",
+   "default": 0.5,
+   "range": "0..1",
+   "kind": "f",
+   "what": "position y"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_rad",
+   "var": "rad",
+   "default": 0.1,
+   "range": "0..1",
+   "kind": "f",
+   "what": "radius"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_ang",
+   "var": "ang",
+   "default": 0.0,
+   "range": "0..6.28",
+   "kind": "f",
+   "what": "angle"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_num_inst",
+   "var": "num_inst",
+   "default": 1,
+   "range": "1..1024",
+   "kind": "i",
+   "what": "instances (copies)"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_textured",
+   "var": "textured",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "filled with the picture itself"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_tex_zoom",
+   "var": "tex_zoom",
+   "default": 1.0,
+   "range": "0.1..5",
+   "kind": "f",
+   "what": "texture zoom"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_tex_ang",
+   "var": "tex_ang",
+   "default": 0.0,
+   "range": "0..6.28",
+   "kind": "f",
+   "what": "texture angle"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_additive",
+   "var": "additive",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "additive"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_thickOutline",
+   "var": "thickoutline",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "thick border"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_r",
+   "var": "r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre red"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_g",
+   "var": "g",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre green"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_b",
+   "var": "b",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre blue"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_a",
+   "var": "a",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "centre opacity"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_r2",
+   "var": "r2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge red"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_g2",
+   "var": "g2",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge green"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_b2",
+   "var": "b2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge blue"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_a2",
+   "var": "a2",
+   "default": 0.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "edge opacity"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_border_r",
+   "var": "border_r",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border red"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_border_g",
+   "var": "border_g",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border green"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_border_b",
+   "var": "border_b",
+   "default": 1.0,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border blue"
+  },
+  {
+   "group": "SHAPE 4",
+   "key": "shapecode_3_border_a",
+   "var": "border_a",
+   "default": 0.1,
+   "range": "0..1",
+   "kind": "f",
+   "what": "border opacity"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "fBlendTimeUser",
+   "var": "",
+   "default": 1.7,
+   "range": "0..10 s",
+   "kind": "f",
+   "what": "blend time when a preset is chosen by hand"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "fBlendTimeAuto",
+   "var": "",
+   "default": 2.7,
+   "range": "0..10 s",
+   "kind": "f",
+   "what": "blend time on automatic change"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "fTimeBetweenPresets",
+   "var": "",
+   "default": 16.0,
+   "range": "1..300 s",
+   "kind": "f",
+   "what": "seconds between automatic changes"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "fTimeBetweenPresetsRand",
+   "var": "",
+   "default": 10.0,
+   "range": "0..60 s",
+   "kind": "f",
+   "what": "random extra seconds"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "bSequentialPresetOrder",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "in order instead of random"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "bHardCutsDisabled",
+   "var": "",
+   "default": 1,
+   "range": "0/1",
+   "kind": "b",
+   "what": "no hard cuts on loud beats"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "fHardCutLoudnessThresh",
+   "var": "",
+   "default": 2.5,
+   "range": "1..5",
+   "kind": "f",
+   "what": "loudness that triggers a hard cut"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "fHardCutHalflife",
+   "var": "",
+   "default": 60.0,
+   "range": "5..120 s",
+   "kind": "f",
+   "what": "how the hard-cut chance grows"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "bPresetLockOnAtStartup",
+   "var": "",
+   "default": 0,
+   "range": "0/1",
+   "kind": "b",
+   "what": "preset lock"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "nGridX",
+   "var": "meshx",
+   "default": 48,
+   "range": "8..192",
+   "kind": "i",
+   "what": "warp mesh columns"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "nGridY",
+   "var": "meshy",
+   "default": 36,
+   "range": "6..144",
+   "kind": "i",
+   "what": "warp mesh rows"
+  },
+  {
+   "group": "PLAYER (plugin.cpp settings)",
+   "key": "fRating",
+   "var": "",
+   "default": 3.0,
+   "range": "0..5",
+   "kind": "f",
+   "what": "preset rating (stored in the .milk)"
+  }
+ ]
+}

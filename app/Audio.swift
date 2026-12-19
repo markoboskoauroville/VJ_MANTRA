@@ -1,0 +1,230 @@
+// Audio.swift: the sound in, the sound through (VJ2, 19.12.2026). Marko: "My application has audio in through BlackHole and audio
+// out through anything, so I can pass-through audio."
+// IN: any input device (BlackHole first when it is there), or one app's own sound through a CoreAudio process tap (ProcTap.swift,
+// copied from MANTRA_SOUND_RECORDER). OUT: the same sound to any output device (the device list as AAM's Outputs.swift), or none.
+// Two engines, one per device, joined by a ring of one second; the output's mixer converts the rate. The last 1024 samples feed
+// the stage (scopeHex) as butterchurn's time bytes.
+import Foundation
+import AVFoundation
+import CoreAudio
+import AudioToolbox
+import AppKit
+
+protocol AppSource: AnyObject {
+    var running: Bool { get }
+    var rate: Double { get }
+    func start(bundle: String) async throws
+    func stop()
+}
+
+struct AudioDev: Identifiable, Hashable { let id: AudioDeviceID; let uid: String; let name: String }
+
+/// one second of stereo, written by the input's thread, read by the output's
+final class StereoRing {
+    private let cap: Int
+    private var l: [Float], r: [Float]
+    private var w = 0, rd = 0, count = 0
+    private var lock = os_unfair_lock()
+    init(_ cap: Int) { self.cap = cap; l = Array(repeating: 0, count: cap); r = Array(repeating: 0, count: cap) }
+    func write(_ a: UnsafePointer<Float>, _ b: UnsafePointer<Float>, _ n: Int) {
+        os_unfair_lock_lock(&lock); defer { os_unfair_lock_unlock(&lock) }
+        for i in 0..<n { l[w] = a[i]; r[w] = b[i]; w = (w + 1) % cap }
+        count += n
+        if count > cap { rd = (rd + count - cap) % cap; count = cap }          // the oldest goes (drift, a slow reader)
+    }
+    func read(_ a: UnsafeMutablePointer<Float>, _ b: UnsafeMutablePointer<Float>, _ n: Int) {
+        os_unfair_lock_lock(&lock); defer { os_unfair_lock_unlock(&lock) }
+        // keep the delay short: more than 100 ms waiting = skip ahead
+        if count > cap / 10 { let skip = count - cap / 20; rd = (rd + skip) % cap; count -= skip }
+        for i in 0..<n {
+            if count > 0 { a[i] = l[rd]; b[i] = r[rd]; rd = (rd + 1) % cap; count -= 1 } else { a[i] = 0; b[i] = 0 }
+        }
+    }
+    func clear() { os_unfair_lock_lock(&lock); w = 0; rd = 0; count = 0; os_unfair_lock_unlock(&lock) }
+}
+
+final class Audio: ObservableObject {
+    static let shared = Audio()
+    /// "dev:<uid>" or "app:<bundle id>"
+    @Published private(set) var source = ""
+    @Published private(set) var output = ""            // output device uid, "" = none
+    @Published var gain: Double = UserDefaults.standard.object(forKey: "gain") as? Double ?? 1 { didSet { UserDefaults.standard.set(gain, forKey: "gain") } }
+    @Published var through: Double = UserDefaults.standard.object(forKey: "through") as? Double ?? 1 {
+        didSet { UserDefaults.standard.set(through, forKey: "through"); outEngine?.mainMixerNode.outputVolume = Float(through) }
+    }
+    @Published private(set) var level: Double = 0
+    @Published private(set) var problem = ""
+    private var inEngine: AVAudioEngine?
+    private var outEngine: AVAudioEngine?
+    private var tap: ProcTap?
+    private let ring = StereoRing(96000)
+    private var scopeL = [Float](repeating: 0, count: 1024), scopeR = [Float](repeating: 0, count: 1024)
+    private var scopeW = 0
+    private var scopeLock = os_unfair_lock()
+    private var peak: Float = 0
+    private(set) var rate: Double = 48000
+
+    // MARK: devices
+    private static func addr(_ sel: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: sel, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+    }
+    private static func string(_ obj: AudioObjectID, _ sel: AudioObjectPropertySelector) -> String {
+        var a = addr(sel); var v: Unmanaged<CFString>?; var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectGetPropertyData(obj, &a, 0, nil, &size, &v) == noErr, let s = v else { return "" }
+        return s.takeRetainedValue() as String
+    }
+    static func devices(input: Bool) -> [AudioDev] {
+        var a = addr(kAudioHardwarePropertyDevices); var size: UInt32 = 0
+        let sys = AudioObjectID(kAudioObjectSystemObject)
+        guard AudioObjectGetPropertyDataSize(sys, &a, 0, nil, &size) == noErr, size > 0 else { return [] }
+        var ids = [AudioDeviceID](repeating: 0, count: Int(size) / MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(sys, &a, 0, nil, &size, &ids) == noErr else { return [] }
+        var out: [AudioDev] = []
+        for d in ids {
+            var sa = addr(kAudioDevicePropertyStreams, input ? kAudioObjectPropertyScopeInput : kAudioObjectPropertyScopeOutput); var ss: UInt32 = 0
+            guard AudioObjectGetPropertyDataSize(d, &sa, 0, nil, &ss) == noErr, ss > 0 else { continue }
+            let uid = string(d, kAudioDevicePropertyDeviceUID), name = string(d, kAudioObjectPropertyName)
+            if uid.isEmpty || uid.hasPrefix("mantra.") { continue }
+            out.append(AudioDev(id: d, uid: uid, name: name.isEmpty ? uid : name))
+        }
+        return out.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+    static func device(_ uid: String, input: Bool) -> AudioDev? { devices(input: input).first { $0.uid == uid } }
+    /// the apps whose sound CoreAudio sees now (for the process tap)
+    static func soundApps() -> [(String, String)] {
+        var seen = Set<String>(), out: [(String, String)] = []
+        for (_, b, pid) in ProcTap.all() where !b.isEmpty && !seen.contains(b) && pid != ProcessInfo.processInfo.processIdentifier {
+            seen.insert(b)
+            let name = NSRunningApplication(processIdentifier: pid)?.localizedName ?? b
+            out.append((b, name))
+        }
+        return out.sorted { $0.1 < $1.1 }
+    }
+    var sourceName: String {
+        if source.hasPrefix("dev:") { return Audio.device(String(source.dropFirst(4)), input: true)?.name ?? "input gone" }
+        if source.hasPrefix("app:") { return String(source.dropFirst(4)) }
+        return "no sound in"
+    }
+
+    // MARK: start
+    func startSaved() {
+        let d = UserDefaults.standard
+        let src = d.string(forKey: "source") ?? Audio.devices(input: true).first { $0.name.lowercased().contains("blackhole") }.map { "dev:" + $0.uid } ?? ""
+        setSource(src)
+        var out = d.string(forKey: "output") ?? Audio.defaultOutputUID()
+        // never straight back into the device the sound comes from (BlackHole in, BlackHole out = a loop)
+        if src == "dev:" + out { out = "" }
+        setOutput(out)
+    }
+    static func defaultOutputUID() -> String {
+        var id = AudioObjectID(0); var sz = UInt32(MemoryLayout<AudioObjectID>.size)
+        var a = addr(kAudioHardwarePropertyDefaultOutputDevice)
+        AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &a, 0, nil, &sz, &id)
+        return string(id, kAudioDevicePropertyDeviceUID)
+    }
+
+    func setSource(_ s: String) {
+        stopIn()
+        source = s; problem = ""
+        UserDefaults.standard.set(s, forKey: "source")
+        if s.hasPrefix("dev:") { startDevice(String(s.dropFirst(4))) }
+        else if s.hasPrefix("app:") { startTap(String(s.dropFirst(4))) }
+    }
+    private func stopIn() {
+        if let e = inEngine { e.inputNode.removeTap(onBus: 0); e.stop() }
+        inEngine = nil
+        tap?.stop(); tap = nil
+        ring.clear()
+    }
+    private func startDevice(_ uid: String) {
+        guard let dev = Audio.device(uid, input: true) else { problem = "input not found"; return }
+        let e = AVAudioEngine()
+        let inNode = e.inputNode
+        guard let au = inNode.audioUnit else { problem = "no input unit"; return }
+        var id = dev.id
+        let st = AudioUnitSetProperty(au, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &id, UInt32(MemoryLayout<AudioDeviceID>.size))
+        guard st == noErr else { problem = "the input would not open (\(st))"; return }
+        let fmt = inNode.outputFormat(forBus: 0)
+        guard fmt.sampleRate > 0, fmt.channelCount > 0 else { problem = "the input has no format (microphone permission?)"; return }
+        rate = fmt.sampleRate
+        inNode.installTap(onBus: 0, bufferSize: 512, format: fmt) { [weak self] buf, _ in
+            guard let self, let ch = buf.floatChannelData else { return }
+            let n = Int(buf.frameLength)
+            self.take(ch[0], buf.format.channelCount > 1 ? ch[1] : ch[0], n)
+        }
+        do { try e.start(); inEngine = e } catch { problem = "the input would not start: \(error.localizedDescription)" }
+        restartOut()
+    }
+    private func startTap(_ bundle: String) {
+        let t = ProcTap { [weak self] l, r, n in self?.take(l, r, n) }
+        tap = t
+        Task {
+            do { try await t.start(bundle: bundle); await MainActor.run { self.rate = t.rate; self.restartOut() } }
+            catch { await MainActor.run { self.problem = error.localizedDescription } }
+        }
+    }
+    /// the input's thread: into the ring (for the output) and the scope (for the stage)
+    private func take(_ l: UnsafePointer<Float>, _ r: UnsafePointer<Float>, _ n: Int) {
+        ring.write(l, r, n)
+        os_unfair_lock_lock(&scopeLock)
+        var p: Float = 0
+        for i in 0..<n { scopeL[scopeW] = l[i]; scopeR[scopeW] = r[i]; scopeW = (scopeW + 1) & 1023; p = max(p, abs(l[i]), abs(r[i])) }
+        peak = max(peak * 0.9, p)
+        os_unfair_lock_unlock(&scopeLock)
+    }
+    /// the last 1024 samples as butterchurn's time bytes (128 = silence), hex, oldest first
+    func scopeHex() -> (String, String) {
+        let g = Float(gain)
+        os_unfair_lock_lock(&scopeLock)
+        let l = scopeL, r = scopeR, w = scopeW, p = peak
+        peak *= 0.8
+        os_unfair_lock_unlock(&scopeLock)
+        level = Double(min(1, p * g))
+        let digits = Array("0123456789abcdef".utf8)
+        func hex(_ a: [Float]) -> String {
+            var out = [UInt8](repeating: 0, count: 2048)
+            for i in 0..<1024 {
+                let b = Int(max(0, min(255, (a[(w + i) & 1023] * g * 128 + 128).rounded())))
+                out[i * 2] = digits[b >> 4]; out[i * 2 + 1] = digits[b & 15]
+            }
+            return String(decoding: out, as: UTF8.self)
+        }
+        return (hex(l), hex(r))
+    }
+
+    // MARK: out
+    func setOutput(_ uid: String) {
+        output = uid
+        UserDefaults.standard.set(uid, forKey: "output")
+        restartOut()
+    }
+    private func restartOut() {
+        outEngine?.stop(); outEngine = nil
+        guard !output.isEmpty, let dev = Audio.device(output, input: false) else { return }
+        let e = AVAudioEngine()
+        guard let au = e.outputNode.audioUnit else { return }
+        var id = dev.id
+        guard AudioUnitSetProperty(au, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &id, UInt32(MemoryLayout<AudioDeviceID>.size)) == noErr else {
+            problem = "the output would not open"; return
+        }
+        guard let fmt = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { return }
+        let ring = self.ring
+        let src = AVAudioSourceNode(format: fmt) { _, _, frames, abl in
+            let bufs = UnsafeMutableAudioBufferListPointer(abl)
+            guard bufs.count >= 2, let a = bufs[0].mData?.assumingMemoryBound(to: Float.self),
+                  let b = bufs[1].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
+            ring.read(a, b, Int(frames))
+            return noErr
+        }
+        e.attach(src)
+        e.connect(src, to: e.mainMixerNode, format: fmt)
+        e.mainMixerNode.outputVolume = Float(through)
+        do { try e.start(); outEngine = e } catch { problem = "the output would not start: \(error.localizedDescription)" }
+    }
+
+    func stopAll() { stopIn(); outEngine?.stop(); outEngine = nil }
+    var json: [String: Any] {
+        ["source": source, "source_name": sourceName, "output": output, "output_name": Audio.device(output, input: false)?.name ?? "",
+         "gain": gain, "through": through, "level": level, "rate": rate, "problem": problem]
+    }
+}
