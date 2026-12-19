@@ -150,7 +150,9 @@ final class Audio: ObservableObject {
         var id = dev.id
         let st = AudioUnitSetProperty(au, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &id, UInt32(MemoryLayout<AudioDeviceID>.size))
         guard st == noErr else { say("the input would not open (\(st))"); return }
-        let fmt = inNode.outputFormat(forBus: 0)
+        // the device's own format, read AFTER the device is set (outputFormat still carried the old device's rate: v1 crashed with
+        // "format.sampleRate == hwFormat.sampleRate" on BlackHole 16ch)
+        let fmt = inNode.inputFormat(forBus: 0)
         guard fmt.sampleRate > 0, fmt.channelCount > 0 else { say("the input has no format (microphone permission?)"); return }
         let r0 = fmt.sampleRate
         rate = r0
