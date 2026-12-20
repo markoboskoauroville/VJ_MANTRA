@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>VJ Mantra preset thumbnails</title></head><body style="background:#000">
+<script src="../vendor/butterchurn.min.js"></script>
+<script src="../vendor/butterchurnPresets.min.js"></script>
+<script>window.BCP_BASE = window.butterchurnPresets;</script>
+<script src="../vendor/butterchurnPresetsExtra.min.js"></script>
+<script>window.BCP_EXTRA = window.butterchurnPresetsExtra;</script>
+<script src="../vendor/butterchurnPresetsExtra2.min.js"></script>
+<script src="../vendor/butterchurnPresetsMD1.min.js"></script>
+<script src="../hook.js"></script>
+<script>
+// Preset thumbnails, OFFLINE (item 191, 20.12.2026). The same preset table and hook as the stage and take_render.html; every preset
+// on a fresh visualizer, seeded Math.random, the SAME sound (the didgeridoo 20 s), 1/25 s per frame, no live stage touched.
+// Frames at 4, 8, 12, 16 s are drawn to a 2D canvas, sent as JPEG q85 (640x360 and 320x180) with a few numbers per frame.
+//   ?w=640&h=360&wav=/sound/didge20.wav&names=a|b|c&params=[...]&at=4,8,12,16
+// tools/preset_thumbs.py (VJ_MANTRA_PRIVATE) serves this page and stores what arrives.
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const post = (p, b, type) => fetch(p, { method: 'POST', body: b, headers: type ? { 'Content-Type': type } : {} }).then(r => r.ok).catch(() => false);
+  window.onerror = (m, f, l) => { post('/fail', 'js: ' + m + ' @' + l); };
+  try {
+    const W = +q.get('w') || 640, H = +q.get('h') || 360, FPS = 25, SEED = 7;
+    const AT = (q.get('at') || '4,8,12,16').split(',').map(Number);
+    const LAST = Math.round(Math.max(...AT) * FPS);
+    const BC = window.butterchurn.default || window.butterchurn;
+    const pk = o => o ? (o.default || o).getPresets() : {};
+    const ALL = Object.assign({}, pk(window.butterchurnPresetsMD1), pk(window.butterchurnPresetsExtra2), pk(window.BCP_EXTRA || window.butterchurnPresetsExtra), pk(window.BCP_BASE));
+    if (q.get('list')) { await post('/names', JSON.stringify(Object.keys(ALL))); return; }
+    window.OV = {}; window.SW = {}; window.OUT = {};
+    const seed = () => { let x = SEED; Math.random = () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296; }; };
+    const wb = new DataView(await (await fetch(q.get('wav'))).arrayBuffer());
+    const RATE = wb.getUint32(24, true), NS = (wb.byteLength - 44) >> 2;
+    const smp = (i, ch) => wb.getInt16(44 + i * 4 + ch * 2, true) / 32768;
+    const params = VJHook.setParams(JSON.parse(q.get('params') || '[]'));
+    for (const p of params) if (p.name) { if (p.kind === 'b') SW[p.name] = null; else OV[p.name] = 0; }
+    const L = new Uint8Array(1024), R = new Uint8Array(1024), M = new Uint8Array(1024);
+    const fill = k => {
+      const end = Math.floor(k / FPS * RATE);
+      for (let i = 0; i < 1024; i++) {
+        const s = end - 1024 + i, l = s >= 0 && s < NS ? smp(s, 0) : 0, r = s >= 0 && s < NS ? smp(s, 1) : 0;
+        L[i] = Math.max(0, Math.min(255, Math.round(l * 128 + 128)));
+        R[i] = Math.max(0, Math.min(255, Math.round(r * 128 + 128)));
+        M[i] = (L[i] + R[i]) >> 1;
+      }
+    };
+    const actx = new OfflineAudioContext(2, 44100, 44100);
+    const big = document.createElement('canvas'); big.width = W; big.height = H;
+    const small = document.createElement('canvas'); small.width = W / 2; small.height = H / 2;
+    const tiny = document.createElement('canvas'); tiny.width = 80; tiny.height = 45;
+    const bctx = big.getContext('2d'), sctx = small.getContext('2d'), tctx = tiny.getContext('2d', { willReadFrequently: true });
+    const jpeg = c => new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    const stats = () => {                                   // brightness 0..255, detail (mean neighbour difference), hue buckets
+      tctx.drawImage(big, 0, 0, 80, 45);
+      const d = tctx.getImageData(0, 0, 80, 45).data;
+      let sum = 0, det = 0, lit = 0; const hues = new Array(12).fill(0); const col = new Array(12).fill(0).map(() => [0, 0, 0]);
+      for (let y = 0; y < 45; y++) for (let x = 0; x < 80; x++) {
+        const i = (y * 80 + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2], v = (r * 299 + g * 587 + b * 114) / 1000;
+        sum += v; if (v > 24) lit++;
+        if (x < 79) { const j = i + 4; det += Math.abs(v - (d[j] * 299 + d[j + 1] * 587 + d[j + 2] * 114) / 1000); }
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        if (mx > 40 && mx - mn > 30) {
+          let h = mx === r ? (g - b) / (mx - mn) : mx === g ? 2 + (b - r) / (mx - mn) : 4 + (r - g) / (mx - mn);
+          h = ((h * 60) + 360) % 360; const k = Math.floor(h / 30) % 12; hues[k]++; col[k][0] += r; col[k][1] += g; col[k][2] += b;
+        }
+      }
+      const n = 80 * 45, order = hues.map((c, k) => [c, k]).filter(x => x[0] > n * 0.03).sort((a, b) => b[0] - a[0]).slice(0, 3);
+      return { mean: Math.round(sum / n * 10) / 10, detail: Math.round(det / (79 * 45) * 10) / 10, lit: Math.round(lit / n * 100) / 100,
+               colours: order.map(([c, k]) => '#' + col[k].map(v => Math.round(v / c).toString(16).padStart(2, '0')).join('')),
+               hue: order.length ? order[0][1] * 30 + 15 : -1 };
+    };
+    const names = (q.get('names') || '').split('|').filter(Boolean);
+    let glc = null;
+    for (const name of names) {
+      const t0 = performance.now();
+      if (!ALL[name]) { await post('/stat?name=' + encodeURIComponent(name), JSON.stringify({ error: 'no such preset' })); continue; }
+      if (glc) { try { glc.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); } catch (e) {} }
+      glc = document.createElement('canvas'); glc.width = W; glc.height = H;
+      seed();
+      const viz = BC.createVisualizer(actx, glc, { width: W, height: H, pixelRatio: 1, textureRatio: 1 });
+      viz.loadPreset(VJHook.hooked(ALL[name]), 0);
+      const frames = [];
+      for (let k = 1; k <= LAST; k++) {
+        fill(k);
+        viz.render({ audioLevels: { timeByteArray: M, timeByteArrayL: L, timeByteArrayR: R }, elapsedTime: 1 / FPS });
+        const at = AT.indexOf(k / FPS);
+        if (at >= 0) {
+          bctx.drawImage(glc, 0, 0); sctx.drawImage(big, 0, 0, W / 2, H / 2);
+          const s = stats(); s.t = AT[at];
+          const nm = encodeURIComponent(name);
+          await post(`/thumb?name=${nm}&t=${AT[at]}&size=big`, await jpeg(big), 'image/jpeg');
+          await post(`/thumb?name=${nm}&t=${AT[at]}&size=small`, await jpeg(small), 'image/jpeg');
+          frames.push(s);
+        }
+      }
+      await post('/stat?name=' + encodeURIComponent(name), JSON.stringify({ frames, ms: Math.round(performance.now() - t0) }));
+    }
+    await post('/done', '{}');
+  } catch (e) { post('/fail', String(e && e.stack || e)); }
+})();
+</script>
+</body></html>

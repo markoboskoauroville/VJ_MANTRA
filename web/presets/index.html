@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VJ Mantra presets</title>
+<link rel="stylesheet" href="mantra.css">
+<style>
+/* page layout only; colours, type and shapes come from mantra.css tokens (HONEYCOMB template) */
+body.mp{min-height:100vh}
+.mp-bar{gap:22px;border-bottom:1px solid var(--ln)}
+.mp-bar .mp-input{width:300px}
+.state{margin-left:auto;font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mu)}
+.state.off{color:var(--er)}
+.wrap{display:grid;grid-template-columns:270px 1fr;gap:22px;padding:22px 28px 60px;align-items:start}
+.pn-col{display:flex;flex-direction:column;gap:18px;min-height:80px}
+.pn{background:linear-gradient(180deg,var(--sf),#1a1613);border:1px solid var(--ln);border-radius:var(--r-card);box-shadow:var(--glow-rest)}
+.pn-hd{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:grab;user-select:none}
+.pn-hd:active{cursor:grabbing}
+.pn-t{font:600 11px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ac2)}
+.pn-n{font:600 11px var(--mono);letter-spacing:.12em;color:var(--fa)}
+.pn-fold{margin-left:auto;width:24px;height:24px;border:0;background:none;color:var(--mu);cursor:pointer;border-radius:6px}
+.pn-fold:before{content:"";display:inline-block;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.pn.folded .pn-fold:before{transform:rotate(-45deg)}
+.pn-fold:hover{color:var(--ac2)}
+.pn-bd{padding:4px 16px 16px}
+.pn.folded .pn-bd{display:none}
+.pn.dragging{opacity:.45}
+.pn.pn-over{border-color:var(--ac)}
+.grp{margin:4px 0 16px}
+.grp .mp-label{display:block;margin-bottom:8px}
+.links{display:flex;flex-wrap:wrap;gap:6px 0;font:600 11.5px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.links .sep{color:var(--fa);margin:0 .6em}
+.links .lk{white-space:nowrap}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--mu);font-size:13.5px;cursor:pointer}
+.now img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-in);border:2px solid var(--on);display:block}
+.now .nm{margin:10px 0 4px;font-size:15px;color:var(--ink);line-height:1.3}
+.now .sub{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--fa)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tw,220px),1fr));gap:18px}
+.tile{position:relative;border-radius:14px;padding:8px 8px 10px;border:1px solid transparent;cursor:pointer;outline:0;transition:border-color .2s,transform .4s var(--ease)}
+.tile:hover{border-color:var(--ln);transform:translateY(-3px)}
+.tile:focus-visible,.tile.sel{border-color:var(--ac)}
+.pic{position:relative;aspect-ratio:16/9;border-radius:var(--r-in);overflow:hidden;background:var(--rs);border:2px solid transparent}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pic .mp-plate{position:absolute;inset:0;aspect-ratio:auto;border:0;border-radius:0}
+.pic .mp-plate b{font-size:28px}
+.tile.playing .pic{border-color:var(--on)}
+.nm2{margin-top:8px;font-size:13px;line-height:1.35;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.tags{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.tags .mp-tag{padding:3px 7px;font-size:9.5px}
+.ic{position:absolute;top:8px;width:30px;height:30px;border-radius:50%;border:1px solid #0000;background:#171411cc;color:var(--mu);display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .2s,color .2s}
+.tile:hover .ic,.ic.fav{opacity:1}
+.ic:hover{color:var(--ac2);border-color:var(--ln)}
+.ic.star{right:8px}.ic.mag{left:8px}
+.ic.fav{color:var(--ac2)}
+.ic svg{width:15px;height:15px}
+.small{--tw:150px}.small .nm2{font-size:12px}.medium{--tw:220px}.large{--tw:330px}
+.empty{color:var(--mu);padding:40px 0}
+.off .tile .load-hint{display:none}
+.big{position:fixed;inset:0;z-index:50;background:#120f0dee;display:none;align-items:center;justify-content:center;padding:30px}
+.big.open{display:flex}
+.big .card{max-width:1000px;width:100%}
+.big .main{width:100%;aspect-ratio:16/9;border-radius:var(--r-in);display:block;object-fit:cover;background:var(--rs)}
+.big .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.big .strip img{width:100%;aspect-ratio:16/9;border-radius:8px;object-fit:cover;border:1px solid var(--ln)}
+.big .bar2{display:flex;align-items:center;gap:14px}
+.big .mp-h3{flex:1}
+.mp-btn[disabled]{opacity:.35;cursor:not-allowed}
+.note{color:var(--fa);font-size:12px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}.mp-bar .mp-input{width:160px}}
+</style>
+</head>
+<body class="mp">
+<div class="mp-bar">
+  <span class="mp-brand">VJ Mantra · Presets</span>
+  <input class="mp-input" id="q" placeholder="Search presets   /" autocomplete="off" spellcheck="false">
+  <span class="state" id="state">…</span>
+</div>
+<div class="wrap" id="wrap">
+  <div class="pn-col" data-col="side">
+    <section class="pn" data-panel="now"><header class="pn-hd"><span class="pn-t">Now playing</span><button class="pn-fold" title="Fold"></button></header>
+      <div class="pn-bd now" id="now"></div></section>
+    <section class="pn" data-panel="filters"><header class="pn-hd"><span class="pn-t">Filters</span><button class="pn-fold" title="Fold"></button></header>
+      <div class="pn-bd">
+        <div class="grp"><span class="mp-label">Show</span><div class="links" id="f-show"></div></div>
+        <div class="grp"><span class="mp-label">Sort</span><div class="links" id="f-sort"></div></div>
+        <div class="grp"><span class="mp-label">Size</span><div class="links" id="f-size"></div></div>
+        <div class="row" id="t-dark"><span class="mp-switch" id="sw-dark"></span>Hide dark presets</div>
+        <div class="row" id="t-nonrep"><span class="mp-switch on" id="sw-nonrep"></span>Mark non-repeatable</div>
+        <p class="note" id="made"></p>
+      </div></section>
+  </div>
+  <div class="pn-col" data-col="main">
+    <section class="pn" data-panel="grid"><header class="pn-hd"><span class="pn-t">Presets</span><span class="pn-n" id="count"></span><button class="pn-fold" title="Fold"></button></header>
+      <div class="pn-bd"><div class="grid medium" id="grid"></div></div></section>
+  </div>
+</div>
+<div class="big" id="big"><div class="mp-card card">
+  <img class="main" id="big-img" alt="">
+  <div class="strip" id="big-strip"></div>
+  <div class="bar2"><h3 class="mp-h3" id="big-name"></h3><button class="mp-btn quiet" id="big-close">Close</button><button class="mp-btn" id="big-load">Load</button></div>
+</div></div>
+<script src="panels.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const ICON = {
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>',
+  starOn: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>',
+  mag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>'
+};
+const S = Object.assign({ show: 'all', sort: 'name', size: 'medium', hideDark: false, markNonrep: true }, JSON.parse(localStorage.getItem('vjp.view') || '{}'));
+const save = () => localStorage.setItem('vjp.view', JSON.stringify(S));
+let P = [], running = false, now = null, shown = [], sel = 0, bigName = null;
+const thumb = f => f ? '/thumbs/' + encodeURIComponent(f) : null;
+const initials = n => (n.replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('') || '·').toUpperCase();
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function links(el, key, opts) {
+  el.innerHTML = opts.map(([v, t], i) => `<span class="lk"><a class="mp-link${S[key] === v ? ' here' : ''}" data-v="${v}">${t}</a>${i < opts.length - 1 ? '<span class="sep">·</span>' : ''}</span>`).join('');
+  el.onclick = e => { const v = e.target.dataset && e.target.dataset.v; if (!v) return; S[key] = v; save(); controls(); render(); };
+}
+function controls() {
+  links($('#f-show'), 'show', [['all', 'All'], ['fav', 'Favourites'], ['hist', 'History'], ['warm', 'Warm']]);
+  links($('#f-sort'), 'sort', [['name', 'Name'], ['author', 'Author'], ['bright', 'Brightness'], ['hue', 'Colour'], ['recent', 'Recent']]);
+  links($('#f-size'), 'size', [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]);
+  $('#sw-dark').classList.toggle('on', S.hideDark); $('#sw-nonrep').classList.toggle('on', S.markNonrep);
+  $('#grid').className = 'grid ' + S.size;
+}
+$('#t-dark').onclick = () => { S.hideDark = !S.hideDark; save(); controls(); render(); };
+$('#t-nonrep').onclick = () => { S.markNonrep = !S.markNonrep; save(); controls(); render(); };
+
+function filtered() {
+  const q = $('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let a = P.filter(p => q.every(w => p.name.toLowerCase().includes(w)));
+  if (S.show === 'fav') a = a.filter(p => p.fav);
+  if (S.show === 'hist') a = a.filter(p => p.hist != null);
+  if (S.show === 'warm') a = a.filter(p => p.warm);
+  if (S.hideDark) a = a.filter(p => !p.dark);
+  const nm = (x, y) => x.name.toLowerCase().localeCompare(y.name.toLowerCase());
+  const pic = (x, y) => (!x.thumb) - (!y.thumb);                 // presets without a picture yet go last (except by name)
+  const by = {
+    name: nm,
+    author: (x, y) => (x.author || x.name).toLowerCase().localeCompare((y.author || y.name).toLowerCase()) || nm(x, y),
+    bright: (x, y) => pic(x, y) || (y.mean || 0) - (x.mean || 0),
+    hue: (x, y) => pic(x, y) || ((x.hue < 0) - (y.hue < 0)) || x.hue - y.hue,
+    recent: (x, y) => ((x.hist == null) - (y.hist == null)) || (x.hist || 0) - (y.hist || 0) || nm(x, y)
+  }[S.sort];
+  return a.sort(by);
+}
+
+function tile(p, i) {
+  const t = thumb(p.thumb);
+  const pic = t ? `<img src="${t}" alt="" loading="lazy" draggable="false">` : `<div class="mp-plate"><b>${esc(initials(p.name))}</b></div>`;
+  const tags = [p.warm ? '<span class="mp-tag copper">warm</span>' : '', p.dark ? '<span class="mp-tag">dark</span>' : '',
+    S.markNonrep && p.nonrep ? '<span class="mp-tag" title="two identical offline renders differ">non-repeatable</span>' : ''].join('');
+  return `<div class="tile${p.name === now ? ' playing' : ''}" tabindex="-1" data-i="${i}" title="${esc(p.name)}">
+    <div class="pic">${pic}<span class="ic mag" title="Large picture">${ICON.mag}</span><span class="ic star${p.fav ? ' fav' : ''}" title="Favourite (F)">${p.fav ? ICON.starOn : ICON.star}</span></div>
+    <div class="nm2">${esc(p.name)}</div>${tags ? `<div class="tags">${tags}</div>` : ''}</div>`;
+}
+function render() {
+  shown = filtered();
+  $('#grid').innerHTML = shown.length ? shown.map(tile).join('') : '<p class="empty">No preset matches.</p>';
+  $('#count').textContent = shown.length + ' of ' + P.length;
+  sel = Math.min(sel, Math.max(0, shown.length - 1));
+}
+function nowPanel() {
+  const p = P.find(x => x.name === now);
+  if (!running) { $('#now').innerHTML = '<p class="nm">VJ Mantra is not running</p><p class="sub">Thumbnails only; loading is off</p>'; return; }
+  if (!p) { $('#now').innerHTML = `<p class="nm">${esc(now || '…')}</p>`; return; }
+  $('#now').innerHTML = (p.thumb ? `<img src="${thumb(p.thumb)}" alt="">` : '') + `<p class="nm">${esc(p.name)}</p><p class="sub">${p.author ? esc(p.author) : ''}</p>`;
+}
+
+// hover: the four frames cycle slowly
+let hov = null;
+$('#grid').addEventListener('mouseover', e => {
+  const el = e.target.closest('.tile'); if (!el || (hov && hov.el === el)) return;
+  if (hov) stopHover();
+  const p = shown[+el.dataset.i]; const img = el.querySelector('img'); if (!img || !p.frames.length) return;
+  const fr = p.frames.map(thumb); let k = 0;
+  hov = { el, img, src: img.src, t: setInterval(() => { k = (k + 1) % fr.length; img.src = fr[k]; }, 650) };
+});
+$('#grid').addEventListener('mouseleave', () => stopHover());
+$('#grid').addEventListener('mouseout', e => { if (hov && !hov.el.contains(e.relatedTarget)) stopHover(); });
+function stopHover() { if (!hov) return; clearInterval(hov.t); hov.img.src = hov.src; hov = null; }
+
+$('#grid').addEventListener('click', e => {
+  const el = e.target.closest('.tile'); if (!el) return;
+  sel = +el.dataset.i; const p = shown[sel];
+  if (e.target.closest('.star')) return fav(p);
+  if (e.target.closest('.mag')) return openBig(p);
+  load(p);
+});
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  return r.json();
+}
+async function load(p) {
+  if (!running) return flash('VJ Mantra is not running');
+  const r = await api('/api/load', { name: p.name });
+  if (r.ok) { now = p.name; mark(); nowPanel(); } else flash(r.error || 'not loaded');
+}
+async function fav(p) {
+  if (!running) return flash('VJ Mantra is not running');
+  const r = await api('/api/favourite', { name: p.name });
+  if (r.ok) { p.fav = r.fav; render(); focusSel(false); }
+}
+function flash(t) { const s = $('#state'); s.textContent = t; s.classList.add('off'); setTimeout(poll, 2500); }
+function mark() { document.querySelectorAll('.tile').forEach(el => el.classList.toggle('playing', shown[+el.dataset.i].name === now)); }
+
+function openBig(p) {
+  bigName = p.name;
+  $('#big-img').src = thumb(p.big || p.thumb) || '';
+  $('#big-strip').innerHTML = p.frames.map(f => `<img src="${thumb(f)}" alt="">`).join('');
+  $('#big-name').textContent = p.name;
+  $('#big-load').disabled = !running;
+  $('#big').classList.add('open');
+}
+const closeBig = () => { $('#big').classList.remove('open'); bigName = null; };
+$('#big-close').onclick = closeBig;
+$('#big').onclick = e => { if (e.target.id === 'big') closeBig(); };
+$('#big-load').onclick = () => { const p = P.find(x => x.name === bigName); if (p) load(p); closeBig(); };
+
+// keyboard: arrows move, Return loads, F favourite, / search, Esc closes
+function cols() { const g = getComputedStyle($('#grid')).gridTemplateColumns.split(' ').length; return Math.max(1, g); }
+function focusSel(scroll = true) {
+  document.querySelectorAll('.tile.sel').forEach(x => x.classList.remove('sel'));
+  const el = document.querySelector(`.tile[data-i="${sel}"]`); if (!el) return;
+  el.classList.add('sel'); if (scroll) el.scrollIntoView({ block: 'nearest' });
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (bigName) return closeBig(); $('#q').blur(); return; }
+  if (document.activeElement === $('#q')) { if (e.key === 'Enter' || e.key === 'ArrowDown') { $('#q').blur(); sel = 0; focusSel(); e.preventDefault(); } return; }
+  const n = shown.length; if (!n) return;
+  const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols(), ArrowUp: -cols() }[e.key];
+  if (step) { sel = Math.max(0, Math.min(n - 1, sel + step)); focusSel(); e.preventDefault(); }
+  else if (e.key === 'Enter') { bigName ? $('#big-load').click() : load(shown[sel]); }
+  else if (e.key === 'f' || e.key === 'F') fav(shown[sel]);
+  else if (e.key === '/') { $('#q').focus(); e.preventDefault(); }
+  else if (e.key === ' ') { openBig(shown[sel]); e.preventDefault(); }
+});
+$('#q').addEventListener('input', () => { sel = 0; render(); });
+
+async function poll() {
+  try {
+    const s = await api('/api/state');
+    const was = running; running = s.running;
+    document.body.classList.toggle('off', !running);
+    const st = $('#state'); st.classList.toggle('off', !running);
+    st.textContent = running ? `VJ Mantra ${s.version || ''} · ${s.transition || ''}` : 'VJ Mantra is not running';
+    if (running && s.preset !== now) { now = s.preset; mark(); nowPanel(); }
+    if (was !== running) nowPanel();
+  } catch (e) { running = false; }
+}
+async function boot() {
+  const d = await api('/api/presets');
+  P = d.presets; running = d.running;
+  $('#made').textContent = `${d.made} of ${d.count} presets have a picture`;
+  controls(); await poll(); render(); nowPanel();
+  setInterval(poll, 1500);
+  setInterval(async () => {                                        // favourites and history follow the app
+    const d2 = await api('/api/presets'); const m = new Map(d2.presets.map(x => [x.name, x]));
+    let ch = false; for (const p of P) { const x = m.get(p.name); if (x && (x.fav !== p.fav || x.hist !== p.hist || x.thumb !== p.thumb)) { Object.assign(p, x); ch = true; } }
+    $('#made').textContent = `${d2.made} of ${d2.count} presets have a picture`;
+    if (ch && !hov) { render(); focusSel(false); }
+  }, 6000);
+}
+Panels.init('vjp.panels');
+boot();
+</script>
+</body></html>
