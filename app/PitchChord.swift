@@ -102,7 +102,7 @@ final class PitchChord {
         // the bass (v17 after the song test: the lowest peak alone read kick drums as F): the pitch classes of the peaks under
         // 250 Hz, smoothed like the chroma; a class holding over 40 % of that low energy is the bass
         var low = [Double](repeating: 0, count: 12)
-        for p in peaks where p.hz < 250 { low[(Int(p.midi.rounded()) % 12 + 12) % 12] += p.mag }
+        for p in peaks where p.hz < 250 { low[(Int(p.midi.rounded()) % 12 + 12) % 12] += p.mag * 250 / p.hz }   // the lower, the more bass
         for i in 0..<12 { bassSmooth[i] += (low[i] - bassSmooth[i]) * a }
         let lowSum = bassSmooth.reduce(0, +)
         let bi = bassSmooth.indices.max { bassSmooth[$0] < bassSmooth[$1] } ?? 0

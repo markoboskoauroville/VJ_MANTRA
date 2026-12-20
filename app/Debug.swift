@@ -134,6 +134,11 @@ enum Act {
         A(name: "blocks.fold", args: "id, on?", control: "a panel's chevron") { b in
             guard let id = b["id"] as? String else { return "id?" }
             Blocks.shared.fold(id, b["on"] as? Bool); return Blocks.shared.folded.contains(id) },
+        A(name: "instrument.keys", args: "on?", control: "KEYS PLAY THE INSTRUMENT, Launchkey Shift + pad 8") { b in Instrument.shared.keysPlay = Act.flag(b["on"], Instrument.shared.keysPlay); return Instrument.shared.keysPlay },
+        A(name: "instrument.feeds", args: "on?", control: "MY PLAYING FEEDS THE VISUALS") { b in Instrument.shared.feeds = Act.flag(b["on"], Instrument.shared.feeds); return Instrument.shared.feeds },
+        A(name: "instrument.panic", args: "", control: "INSTRUMENT PANIC") { _ in Instrument.shared.panic(); return nil },
+        A(name: "instrument.window", args: "", control: "INSTRUMENT WINDOW") { _ in Instrument.shared.openWindow(); return nil },
+        A(name: "instrument", args: "any POST /instrument body", control: "INSTRUMENT panel") { b in Instrument.shared.route(b) },
         A(name: "blocks.shown", args: "on?", control: "the panels column") { b in Blocks.shared.shown = Act.flag(b["on"], Blocks.shared.shown); return Blocks.shared.shown },
         A(name: "live", args: "on?", control: "top bar LIVE") { b in Stage.shared.setLive(Act.flag(b["on"], Stage.shared.live)); return Stage.shared.live },
         A(name: "gang.screen", args: "on?", control: "top bar GANG") { b in Gang.shared.screen = Act.flag(b["on"], Gang.shared.screen); return Gang.shared.screen },
@@ -289,7 +294,9 @@ enum Panels {
         P(id: "layers", title: "Layers", width: 380) { AnyView(LayersPanel()) },
         P(id: "recorder", title: "Recorder", width: 420) { AnyView(RecorderPanel()) },
         P(id: "gang", title: "Gang source / record", width: 1440) { AnyView(GangScreen().frame(height: 700)) },
-        P(id: "nowplaying", title: "Now playing (v17)", width: nil) { AnyView(BlockColumn()) },
+        P(id: "nowplaying", title: "Now playing (v17)", width: nil) { AnyView(NowPlayingPanel().frame(width: 310).padding(10)) },
+        P(id: "instrument", title: "Instrument (v18)", width: nil) { AnyView(InstrumentPanel().frame(width: 310).padding(10)) },
+        P(id: "blocks", title: "Panels column (v17)", width: nil) { AnyView(BlockColumn()) },
     ]
 }
 

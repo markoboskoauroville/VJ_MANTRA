@@ -37,12 +37,14 @@ final class Ear: ObservableObject {
         for i in 0..<n { ring[w] = (l[i] + r[i]) * 0.5; w = (w + 1) % cap }
         os_unfair_lock_unlock(&lock)
     }
-    /// the instrument's thread: added onto what the input wrote (the same moment, near enough for 0.3 s smoothing)
-    func feedMine(_ x: UnsafePointer<Float>, _ n: Int, gain: Float) {
+    /// his instrument (Instrument.swift, when MY PLAYING FEEDS THE VISUALS is on): its own ring, already at the input's rate
+    /// (Audio.mixMine resamples), added to the input's newest samples at each analysis
+    private var mineRing = [Float](repeating: 0, count: 16384)
+    private var mw = 0
+    func feedMine(_ x: [Float]) {
         os_unfair_lock_lock(&lock)
         var p: Float = 0
-        var k = (w - n + cap) % cap
-        for i in 0..<n { ring[k] += x[i] * gain; p = max(p, abs(x[i])); k = (k + 1) % cap }
+        for v in x { mineRing[mw] = v; mw = (mw + 1) % cap; p = max(p, abs(v)) }
         os_unfair_lock_unlock(&lock)
         if p > 0.01 { mineAt = Date() }
     }
@@ -52,10 +54,12 @@ final class Ear: ObservableObject {
         let r = rate
         var x = [Float](repeating: 0, count: 8192)
         for i in 0..<8192 { x[i] = ring[(w - 8192 + i + cap) % cap] }
+        let fresh = Date().timeIntervalSince(mineAt) < 0.5
+        if fresh { for i in 0..<8192 { x[i] += mineRing[(mw - 8192 + i + cap) % cap] } }
         os_unfair_lock_unlock(&lock)
         if pc == nil || pc!.rate != r { pc = PitchChord(rate: r); pc!.aRef = aRef }
         let n = pc!.analyse(x)
-        let m = Date().timeIntervalSince(mineAt) < 0.5
+        let m = fresh
         DispatchQueue.main.async {
             if n.chord != self.now.chord || n.key != self.now.key || abs(n.confidence - self.now.confidence) > 0.05 || n.cents != self.now.cents || m != self.mine {
                 self.now = n; self.mine = m

@@ -222,8 +222,10 @@ final class Launchkey: ObservableObject {
             pad(i, source: source)
             return
         }
-        if vel > 0 { held.insert(n) } else { held.remove(n); return }
+        let ins = Instrument.shared
+        if vel > 0 { held.insert(n) } else { held.remove(n); if ins.keysPlay { ins.noteOff(n) }; return }
         touched("key \(n)")
+        if ins.keysPlay, ins.current != nil { ins.noteOn(n, vel); return }      // v18: KEYS PLAY THE INSTRUMENT (Instrument.swift)
         favourite(n, source: source)
     }
     private func cc(_ c: Int, _ v: Int, port: Int, source: String) {
@@ -233,6 +235,8 @@ final class Launchkey: ObservableObject {
             let k = c >= 85 ? c - 85 : c - 21
             knobs[k] = v; touched("knob \(k + 1)")
             knob(k, v, source: source)
+        case 64 where Instrument.shared.keysPlay:                      // v18: a sustain pedal goes to the instrument
+            Instrument.shared.controller(64, v)
         case 1:
             mod = v; touched("mod")
             if let p = VJ.shared.current?.knobs[11] { setAbs(p, v, control: "modulation strip", source: source) }
@@ -292,6 +296,16 @@ final class Launchkey: ObservableObject {
                                  what: i == 0 ? "the next kind of transition between visualizations" : "the next length: 0.5, 1, 2, 4 s (or 6, 12, 25, 50 frames)",
                                  value: i == 0 ? tr.name : tr.lengthText)
             display(i == 0 ? "Transition" : "Length", i == 0 ? tr.name : tr.lengthText)
+            vj.touch(source: source)
+            return
+        }
+        if shift && i == 7 {                                       // v18 (strategy: one free button): Shift + top pad 8 = the keys' job
+            let ins = Instrument.shared
+            ins.keysPlay.toggle()
+            let what = ins.keysPlay ? "KEYS PLAY THE INSTRUMENT" : "KEYS LOAD FAVOURITES"
+            HelpLine.shared.show(device: dev(source) + " Shift + pad 8", name: "Keys", what: "the 25 keys play the instrument or load favourite visualizations",
+                                 value: what + (ins.keysPlay && ins.current == nil ? " (no instrument chosen yet: INSTRUMENT panel)" : ""))
+            display("Keys", ins.keysPlay ? "play instrument" : "favourites")
             vj.touch(source: source)
             return
         }

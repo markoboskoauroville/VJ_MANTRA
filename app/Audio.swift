@@ -187,12 +187,36 @@ final class Audio: ObservableObject {
     /// track: it never opens a CoreAudio output of its own, so a CoreAudio that does not answer cannot freeze it)
     var gangOut = false { didSet { if gangOut != oldValue { ring.clear() } } }
     func playOut(_ l: UnsafePointer<Float>, _ r: UnsafePointer<Float>, _ n: Int) { ring.write(l, r, n) }
+    /// v18: his instrument's sound (MY PLAYING FEEDS THE VISUALS): resampled to the input's rate, into its own ring of 1024 that
+    /// scopeHex adds to the input's, and into the ear. Gone after half a second without it.
+    private var mineScope = [Float](repeating: 0, count: 1024)
+    private var mineW = 0
+    private var mineAt = 0.0
+    func mixMine(_ x: UnsafePointer<Float>, _ n: Int, rate src: Double, gain: Float) {
+        let to = rate > 0 ? rate : 48000
+        let m = max(1, Int(Double(n) * to / src))
+        var y = [Float](repeating: 0, count: m)
+        for i in 0..<m {
+            let p = Double(i) * src / to, k = Int(p), f = Float(p - Double(k))
+            let a = x[min(k, n - 1)], b = x[min(k + 1, n - 1)]
+            y[i] = (a + (b - a) * f) * gain
+        }
+        os_unfair_lock_lock(&scopeLock)
+        for v in y { mineScope[mineW] = v; mineW = (mineW + 1) & 1023 }
+        mineAt = CACurrentMediaTime()
+        os_unfair_lock_unlock(&scopeLock)
+        Ear.shared.feedMine(y)
+    }
     /// the last 1024 samples as butterchurn's time bytes (128 = silence), hex, oldest first
     func scopeHex() -> (String, String) {
         let g = Float(gain)
         os_unfair_lock_lock(&scopeLock)
-        let l = scopeL, r = scopeR, w = scopeW, p = peak
+        var l = scopeL, r = scopeR
+        let w = scopeW, p = peak
         peak *= 0.8
+        if CACurrentMediaTime() - mineAt < 0.5 {                // v18: his instrument in what the visuals hear, aligned newest to newest
+            for i in 0..<1024 { let v = mineScope[(mineW - 1024 + i) & 1023]; let k = (w + i) & 1023; l[k] += v; r[k] += v }
+        }
         os_unfair_lock_unlock(&scopeLock)
         level = Double(min(1, p * g))
         let digits = Array("0123456789abcdef".utf8)

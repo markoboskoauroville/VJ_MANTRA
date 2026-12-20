@@ -12,6 +12,7 @@ final class Blocks: ObservableObject {
     /// every block there is (a new one is added here); the column shows them in `order`
     static var all: [B] = [
         B(id: "nowplaying", title: "NOW PLAYING") { AnyView(NowPlayingPanel()) },
+        B(id: "instrument", title: "INSTRUMENT") { AnyView(InstrumentPanel()) },
     ]
     @Published var order: [String] { didSet { UserDefaults.standard.set(order, forKey: "blocks.order") } }
     @Published var folded: Set<String> { didSet { UserDefaults.standard.set(Array(folded), forKey: "blocks.folded") } }

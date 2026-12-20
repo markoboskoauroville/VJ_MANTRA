@@ -134,6 +134,7 @@ final class Api {
         s["layers"] = Layers.shared.json
         s["launchkey"] = ["connected": Launchkey.shared.connected, "name": Launchkey.shared.name]
         s["pitch"] = Ear.shared.json; s["blocks"] = Blocks.shared.json
+        var ins = Instrument.shared.json; ins["list"] = nil; s["instrument"] = ins
         s["e16"] = ["state": E16Link.shared.state, "connected": E16Link.shared.connected, "holder": E16Owner.holderName() ?? ""]
         return s
     }
@@ -175,12 +176,16 @@ final class Api {
                 "GET /pitch": "v17 THE EAR: what plays now: note (A4), hz, cents, confidence 0..1, chord (C, Am7, C/E, or the note), root, quality, notes [], bass, key (last ~25 s), mine (his instrument is in it), on, a_ref",
                 "POST /pitch": "{on?: bool, a_ref?: 400-480}",
                 "POST /pitch/analyze": "{path, seconds?: 60, every?: 0.05, a_ref?} a sound file through the same code as live: timeline, steady (the answer most shown in the second half), cents_median",
+                "GET /instrument": "v18 INSTRUMENT: list (AU instruments, Built-in piano first), current, latency_ms, buffer, keys_play, feeds, feed_amount, volume, output, sounding notes, level, window, record",
+                "POST /instrument": "{scan?, load?: name|id|index, keys_play?, feeds?, feed_amount?, volume?, output?: uid|''(the Mac's)|'none'(silent), buffer?: 64|128|256|512, window?: bool, on?: note|[notes], off?: note|[notes], velocity?, cc?: [n, v], panic?: true, record?: {path, seconds}}",
                 "GET /blocks": "v17 the native panels: order, folded, shown. POST /blocks {fold?: id, open?: id, move?: id, before?: id, shown?: bool}",
                 "POST /take": "{on: true|false, name?} a take: take.wav + take.json (every knob move, preset change, gain, layer change on the sound clock) in /Volumes/EXT_1TB/VJ_MANTRA/takes/<stamp>; render it with tools/take_render.py. GET /record: the state",
             ]])
         case ("GET", "/state"): return json(state())
         case ("GET", "/pitch"): var j = Ear.shared.json; j["ok"] = true; return json(j)
         case ("POST", "/pitch"): return json(Ear.shared.route(r.body))
+        case ("GET", "/instrument"): var j = Instrument.shared.json; j["ok"] = true; return json(j)
+        case ("POST", "/instrument"): return json(Instrument.shared.route(r.body))
         case ("GET", "/blocks"): var j = Blocks.shared.json; j["ok"] = true; return json(j)
         case ("POST", "/blocks"):
             let bl = Blocks.shared, b = r.body

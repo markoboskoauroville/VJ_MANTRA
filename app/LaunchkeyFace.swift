@@ -18,6 +18,7 @@ struct LaunchkeyFace: View {
     @ObservedObject var rec = VideoRec.shared
     @ObservedObject var lib = Library.shared
     @ObservedObject var ear = Ear.shared
+    @ObservedObject var ins = Instrument.shared
     @State private var tick = Date()
     private let t = Timer.publish(every: 0.2, on: .main, in: .common).autoconnect()
 
@@ -59,6 +60,8 @@ struct LaunchkeyFace: View {
                 RoundedRectangle(cornerRadius: 2).fill(lkCopper).frame(width: 12, height: 8).padding(.leading, 8)
                 Text("your keys").font(.system(size: 9)).foregroundStyle(.white.opacity(0.7))
                 Spacer()
+                OnOffButton(title: ins.keysPlay ? "KEYS PLAY THE INSTRUMENT" : "KEYS LOAD FAVOURITES", on: ins.keysPlay, width: 210) { ins.keysPlay.toggle() }
+                    .help("Green: the keys play the instrument (" + (ins.current?.name ?? "none chosen") + "). White: the keys load favourite visualizations. On the Launchkey: Shift + pad 8")
             }
         }
         .padding(10)
@@ -231,6 +234,7 @@ struct LaunchkeyFace: View {
         }
         .onHover { inside in
             guard inside else { return }
+            if ins.keysPlay { LaunchkeyFace.hint("key \(Launchkey.noteName(n))", "Play", "plays \(Launchkey.noteName(n)) on \(ins.current?.name ?? "the instrument (none chosen yet)")"); return }
             LaunchkeyFace.hint("key \(Launchkey.noteName(n))", "Favourite \(i + 1)", has ? "loads this favourite visualization" : "no favourite kept there (\(favs.count) kept: the heart beside the name keeps one)", has ? favs[i] : "")
         }
     }

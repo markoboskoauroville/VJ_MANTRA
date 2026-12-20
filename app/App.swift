@@ -7,7 +7,7 @@
 import SwiftUI
 import AppKit
 
-let VERSION = 17
+let VERSION = 18
 let APP_NAME = "VJ Mantra"
 
 @main
@@ -41,7 +41,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         E16Link.shared.start()
         KnobMouse.shared.start()                                  // the wheel over an on-screen knob turns it (Marko 18:50)
         Ear.shared.start()                                        // v17: note, chord, key of what plays (Ear.swift, PitchChord.swift)
-        DispatchQueue.main.async { Audio.shared.startSaved() }       // after the window: the sound may ask for the microphone
+        Instrument.shared.feedOut = { x, n, rate, gain in Audio.shared.mixMine(x, n, rate: rate, gain: gain) }   // v18
+        DispatchQueue.main.async { Audio.shared.startSaved(); Instrument.shared.startSaved() }       // after the window: the sound may ask for the microphone
         Updater.checkAtStart()
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
@@ -52,5 +53,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Launchkey.shared.stop()                                   // back to standalone (9F 0C 00), as Shruti Box leaves it
         E16Hub.shared.releaseAtQuit()
         Audio.shared.stopAll()
+        Instrument.shared.panic(); Instrument.shared.saveState()   // v18: no note left hanging, the plugin's state kept
     }
 }
