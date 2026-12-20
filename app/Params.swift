@@ -93,7 +93,7 @@ final class VJ: ObservableObject {
     // MARK: changes (every path comes here: the E16, the screen, the API)
     func turn(knob: Int, steps: Int, source: String) {
         if knob == 15 {                                           // knob 16: the visualization; while the search is open it moves the selection
-            if UIState.shared.search { UIState.shared.move(by: steps > 0 ? 1 : -1); lastSource = source; changed(); return }
+            if UIState.shared.search { UIState.shared.move(by: steps > 0 ? 1 : -1); lastSource = source; changed(); told(nil, source, index: 15); return }
             stepPreset(steps > 0 ? 1 : -1, source: source); return
         }
         guard let p = current?.knobs[knob] else { return }
@@ -112,12 +112,21 @@ final class VJ: ObservableObject {
         }
         flash = ("\(p.label) \(VJ.fmt(value(p), p))", Date())
         changed()
+        told(p, source, index: knob)
+    }
+    /// v9: the help line at the top (HelpLine.swift) for a touch from the hardware, the on-screen Launchkey or the API. `control` names
+    /// the control on the device that did it (the Launchkey sets it before its call: "knob 3", "Shift + knob 2", "pad 5")
+    var control: String?
+    private func told(_ p: Param?, _ source: String, index: Int? = nil) {
+        let i = index ?? (p.flatMap { q in current?.knobs.firstIndex { $0?.key == q.key } } ?? -1)
+        HelpLine.shared.knob(i, p, source: source, control: control)
+        control = nil
     }
     func push(knob: Int, source: String) {
         if knob == 15 {                                           // knob 16 PUSH (strategy tab, VJ3): opens the search; open: loads the selection
             lastSource = source
             if UIState.shared.search { UIState.shared.load() } else { UIState.shared.open() }
-            changed(); return
+            changed(); told(nil, source, index: 15); return
         }
         guard let p = current?.knobs[knob] else { return }
         toggle(p, source: source)
@@ -133,6 +142,7 @@ final class VJ: ObservableObject {
         }
         flash = ("\(p.label) \(isOn(p) ? "ON" : "OFF")", Date())
         changed()
+        told(p, source)
     }
     /// an absolute value (API /set): the offset that brings the preset's value there
     func set(_ p: Param, to v: Double, source: String) {
@@ -156,6 +166,7 @@ final class VJ: ObservableObject {
         }
         flash = ("\(p.label) PRESET", Date())
         changed()
+        told(p, source)
     }
     private func setSwitch(_ p: Param, _ v: Double) { sw[p.key] = v; live[p.key] = v; Stage.shared.override(p, v); changed() }
     /// knob 16 (Marko, 19.12.2026 18:25: "encoder 16 steps between visualizations", no parameter pages): one preset per message
@@ -178,6 +189,7 @@ final class VJ: ObservableObject {
         presetWork = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: w)
         changed()
+        told(nil, source, index: 15)
     }
     func goPage(_ n: Int) {
         let count = max(1, min(VJ.livePages, pages.count))

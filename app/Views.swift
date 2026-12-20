@@ -28,6 +28,7 @@ struct MainView: View {
             }
             VStack(spacing: 0) {
                 TopBar().padding(10)
+                HelpLineView()                                    // v9: what the hardware just touched (HelpLine.swift)
                 Spacer()
                 HStack(alignment: .bottom) {
                     Spacer()
