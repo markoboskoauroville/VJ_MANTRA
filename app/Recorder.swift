@@ -114,20 +114,4 @@ final class Recorder: ObservableObject {
         ["on": recording, "seconds": seconds, "folder": folder, "note": note]
     }
 }
-
-struct RecButton: View {
-    @ObservedObject var rec = Recorder.shared
-    var body: some View {
-        Button {
-            if rec.recording { _ = rec.stop() } else { _ = rec.start() }
-        } label: {
-            Text(rec.recording ? String(format: "REC %d:%02d", Int(rec.seconds) / 60, Int(rec.seconds) % 60) : "REC")
-                .font(.system(size: 12, weight: .heavy).monospacedDigit()).frame(width: 74, height: 22)
-                .background(rec.recording ? Color(red: 0.2, green: 0.82, blue: 0.48) : Color.clear, in: RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(rec.recording ? Color.clear : Color.white, lineWidth: 1))
-                .foregroundStyle(rec.recording ? Color.black : Color.white)
-        }
-        .buttonStyle(.plain)
-        .help("Record a take: the knob moves and the sound, written to a folder; the 1080p / 4K file is rendered from it afterwards at exactly 25 fps")
-    }
-}
+// (the REC button and the recorder screen: VideoRec.swift since v8; the take runs beside it with "Also keep the take")

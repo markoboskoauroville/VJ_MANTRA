@@ -90,7 +90,7 @@
       const o = L[k], live = k === 'pattern' && o.on && pat;     // the pattern moves: drawn every frame
       if (o.way === 'milk') {
         if (dirty[k] || live || src[k].width !== W || src[k].height !== H) { paint(k, src[k], W, H); if (topLayer[k].width) { topLayer[k].width = 0; topChanged = true; } }
-        if (feeder && o.on && (k !== 'image' || img) && (k !== 'pattern' || pat) && (k !== 'text' || o.text)) feeder.feed(src[k], o.op.milk);
+        if (feeder && o.on && !noFeed[k] && (k !== 'image' || img) && (k !== 'pattern' || pat) && (k !== 'text' || o.text)) feeder.feed(src[k], o.op.milk);
       } else if (dirty[k] || live || topChanged || topLayer[k].width !== top.width) {
         paint(k, topLayer[k], top.width, top.height); topChanged = true;
       }
@@ -102,6 +102,23 @@
       for (const k of KINDS) if (L[k].way === 'top' && L[k].on && topLayer[k].width) { c.globalAlpha = L[k].op.top; c.drawImage(topLayer[k], 0, 0); }
       c.globalAlpha = 1;
     }
+  }
+  // RECORDER (v8, rec.js): while recording, a fed layer that is not chosen is not fed (it would be inside the visualization)
+  let noFeed = {};
+  function recNoFeed(o) { noFeed = o || {}; }
+  // RECORDER: the chosen layers that are not inside the visualization, drawn on ctx (W x H); true when anything was drawn.
+  // A top layer as it lies on the stage; a fed layer only when the visualization is NOT recorded (then it is drawn flat).
+  function recCompose(ctx, W, H, ch, vizOn) {
+    ctx.clearRect(0, 0, W, H);
+    let any = false;
+    for (const k of KINDS) {
+      const o = L[k];
+      if (!ch[k] || !o.on || (k === 'image' && !img) || (k === 'pattern' && !pat) || (k === 'text' && !o.text)) continue;
+      if (o.way === 'top' && topLayer[k].width) { ctx.globalAlpha = o.op.top; ctx.drawImage(topLayer[k], 0, 0, W, H); any = true; }
+      else if (o.way === 'milk' && !vizOn && src[k].width) { ctx.globalAlpha = 1; ctx.drawImage(src[k], 0, 0, W, H); any = true; }
+    }
+    ctx.globalAlpha = 1;
+    return any;
   }
   const c01 = (x, d) => { x = +x; return isFinite(x) ? Math.min(1, Math.max(0, x)) : d; };
   function set(kind, opts) {
@@ -177,5 +194,5 @@
     }
   });
 
-  root.VJLayers = { attach, frame, set, image, pattern, clear, state };
+  root.VJLayers = { attach, frame, set, image, pattern, clear, state, recCompose, recNoFeed };
 })(window);

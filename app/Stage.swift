@@ -61,9 +61,17 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
     /// every preset name (GET /presets), in the stage's order
     private(set) var names: [String] = []
 
+    private var tickHz: Double = 60
+    /// v8 RECORDER: the tick follows the recording's frame rate while recording (25 -> 50, 30 -> 60, 50, 60), 60 otherwise
+    func setTickRate(_ hz: Int) {
+        let h = Double(max(10, min(120, hz)))
+        if h == tickHz { return }
+        tickHz = h
+        if timer != nil { start() }
+    }
     private func start() {
         timer?.invalidate()
-        let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in self?.tick() }
+        let t = Timer(timeInterval: 1.0 / tickHz, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
@@ -72,7 +80,8 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
         inflight = true
         n += 1
         let (l, r) = Audio.shared.scopeHex()
-        web.evaluateJavaScript("vj.tick('\(l)','\(r)')") { [weak self] res, _ in
+        let cap = VideoRec.shared.due()                                  // v8: the frame of the file this tick captures (-1 none)
+        web.evaluateJavaScript("vj.tick('\(l)','\(r)',\(cap))") { [weak self] res, _ in
             guard let s = self else { return }
             s.inflight = false
             s.cnt += 1
@@ -150,6 +159,12 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
 
     // MARK: helpers
     func run(_ code: String) { web.evaluateJavaScript(code, completionHandler: nil) }
+    /// an async function body (may await); done gets its value (nil on an error)
+    func callAsync(_ body: String, _ args: [String: Any], _ done: @escaping (Any?) -> Void) {
+        web.callAsyncJavaScript(body, arguments: args, in: nil, in: .page) { r in
+            switch r { case .success(let v): done(v); case .failure: done(nil) }
+        }
+    }
     private func js(_ code: String, _ done: @escaping (String) -> Void) {
         web.evaluateJavaScript(code) { r, _ in if let s = r as? String { done(s) } }
     }

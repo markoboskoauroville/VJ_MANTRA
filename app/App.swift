@@ -7,7 +7,7 @@
 import SwiftUI
 import AppKit
 
-let VERSION = 7
+let VERSION = 8
 let APP_NAME = "VJ Mantra"
 
 @main
@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = VJ.shared
         _ = Stage.shared
         Api.shared.start()
+        VideoRec.shared.listen()                                  // v8 RECORDER: the socket the stage sends its frames to
         E16Link.shared.start()
         KnobMouse.shared.start()                                  // the wheel over an on-screen knob turns it (Marko 18:50)
         DispatchQueue.main.async { Audio.shared.startSaved() }       // after the window: the sound may ask for the microphone
