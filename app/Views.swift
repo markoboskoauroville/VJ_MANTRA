@@ -24,16 +24,14 @@ struct MainView: View {
     /// v15 GANG: SOURCE | RECORD side by side under the top bar; nothing floats over the monitors
     private var gangBody: some View {
         VStack(spacing: 0) {
-            TopBar().padding(10)
+            TopBar().padding(10).fixedSize(horizontal: false, vertical: true)       // its own height, never stretched
             HStack(alignment: .top, spacing: 12) {
                 TransitionBar()
                 HelpLineView().frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 12)
-            if lk.showFace { HStack { LaunchkeyFace(); Spacer() }.padding(.horizontal, 12).padding(.top, 6) }
-            Spacer(minLength: 8)
-            GangScreen()
-            Spacer(minLength: 0)
+            .padding(.horizontal, 12).fixedSize(horizontal: false, vertical: true)
+            if lk.showFace { HStack { LaunchkeyFace(); Spacer() }.padding(.horizontal, 12).padding(.top, 6).fixedSize(horizontal: false, vertical: true) }
+            GangScreen().padding(.top, 8).frame(maxHeight: .infinity).layoutPriority(1)   // the monitors take the rest
         }
         .background(Color.black)
         .preferredColorScheme(.dark)
