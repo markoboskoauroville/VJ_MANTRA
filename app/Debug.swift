@@ -383,7 +383,21 @@ final class Debug {
     static var build: String { Bundle.main.object(forInfoDictionaryKey: "VJBuild") as? String ?? "" }
     struct Reply { var code: Int; var body: Data; var type: String = "application/json" }
     static func json(_ o: [String: Any], _ code: Int = 200) -> Reply {
-        Reply(code: code, body: (try? JSONSerialization.data(withJSONObject: o, options: [.sortedKeys, .prettyPrinted, .fragmentsAllowed])) ?? Data("{}".utf8))
+        // every value made JSON-safe first: one Swift value JSONSerialization cannot write raised an ObjC exception and quit the app (v16)
+        Reply(code: code, body: (try? JSONSerialization.data(withJSONObject: clean(o), options: [.sortedKeys, .prettyPrinted, .fragmentsAllowed])) ?? Data("{}".utf8))
+    }
+    static func clean(_ x: Any) -> Any {
+        switch x {
+        case let d as [String: Any]: return d.mapValues { clean($0) }
+        case let a as [Any]: return a.map { clean($0) }
+        case let s as String: return s
+        case let n as NSNumber: return n.doubleValue.isFinite ? n : NSNull()
+        case is NSNull: return x
+        default:
+            let m = Mirror(reflecting: x)
+            if m.displayStyle == .optional { return m.children.first.map { clean($0.value) } ?? NSNull() }
+            return "\(x)"
+        }
     }
 
     static let routes: [String: String] = [
