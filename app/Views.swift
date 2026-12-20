@@ -36,37 +36,15 @@ struct MainView: View {
         .background(Color.black)
         .preferredColorScheme(.dark)
     }
+    /// v20 DOCKS (Dock.swift): the top bar, then every panel a dock around the stage; nothing floats over the picture
     private var stageBody: some View {
         ZStack {
-            Color.black.opacity(ui.shotClear ? 0 : 1)
-            StageHost()
-            if stage.live {
-                VStack(spacing: 8) {
-                    Text("LIVE").font(.system(size: 28, weight: .heavy)).foregroundStyle(skins.skin.accent)
-                    Text("The stage is full screen on the other display.").foregroundStyle(skins.skin.dim)
-                }
-            }
+            Color.black
             VStack(spacing: 0) {
-                TopBar().padding(10)
-                HStack(alignment: .top, spacing: 12) {
-                    TransitionBar()                               // v14: always on screen (Transition.swift)
-                    HelpLineView().frame(maxWidth: .infinity)     // v9: what the hardware just touched (HelpLine.swift)
-                }
-                .padding(.horizontal, 12)
-                if lk.showFace {                                  // v11: the on-screen Launchkey at the top (LaunchkeyFace.swift)
-                    HStack { LaunchkeyFace(); Spacer() }.padding(.horizontal, 12).padding(.top, 6)
-                }
-                if bl.shown {                                     // v17: the native panels (Blocks.swift): NOW PLAYING
-                    HStack { BlockColumn(); Spacer() }.padding(.horizontal, 12).padding(.top, 6)
-                }
-                Spacer()
-                HStack(alignment: .bottom) {
-                    Spacer()
-                    E16Face().padding(12)
-                }
+                TopBar().padding(.horizontal, 8).padding(.vertical, 6)
+                DockArea().padding(.horizontal, 6).padding(.bottom, 6)
             }
-            .opacity(ui.search ? 0 : (ui.faded ? 0.08 : 1))          // the search hides the floating controls (nothing shows through it)
-            .animation(.easeInOut(duration: 0.6), value: ui.faded)
+            .opacity(ui.search ? 0 : 1)
             if ui.search { SearchOverlay() }
         }
         .background {

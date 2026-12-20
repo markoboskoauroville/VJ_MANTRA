@@ -133,7 +133,7 @@ final class Api {
         s["recording"] = VideoRec.shared.json; s["audio"] = Audio.shared.json
         s["layers"] = Layers.shared.json
         s["launchkey"] = ["connected": Launchkey.shared.connected, "name": Launchkey.shared.name]
-        s["pitch"] = Ear.shared.json; s["blocks"] = Blocks.shared.json
+        s["pitch"] = Ear.shared.json; s["blocks"] = Blocks.shared.json; s["docks"] = Dock.shared.json
         var ins = Instrument.shared.json; ins["list"] = nil; s["instrument"] = ins
         s["e16"] = ["state": E16Link.shared.state, "connected": E16Link.shared.connected, "holder": E16Owner.holderName() ?? ""]
         return s

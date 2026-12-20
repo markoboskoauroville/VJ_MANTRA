@@ -7,7 +7,7 @@
 import SwiftUI
 import AppKit
 
-let VERSION = 19
+let VERSION = 20
 let APP_NAME = "VJ Mantra"
 
 @main
@@ -15,10 +15,11 @@ struct VJMantraApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
     var body: some Scene {
         WindowGroup("VJ Mantra · v\(VERSION)") {
-            MainView().frame(minWidth: 1100, minHeight: 680)
+            MainView().frame(minWidth: 760, minHeight: 520)          // v20: the docks' own minimum is checked in Dock.minSize
         }
         .defaultSize(width: 1440, height: 860)
         .windowStyle(.hiddenTitleBar)
+        .commands { DockCommands() }                                // v20: the Docks menu (Dock.swift)
     }
 }
 
@@ -43,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Ear.shared.start()                                        // v17: note, chord, key of what plays (Ear.swift, PitchChord.swift)
         Instrument.shared.feedOut = { x, n, rate, gain in Audio.shared.mixMine(x, n, rate: rate, gain: gain) }   // v18
         DispatchQueue.main.async { Audio.shared.startSaved(); Instrument.shared.startSaved() }       // after the window: the sound may ask for the microphone
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { Dock.shared.start() }   // v20: floating docks get their windows back
         Updater.checkAtStart()
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }

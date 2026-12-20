@@ -187,7 +187,7 @@ enum Act {
             Virtual.shared.launchkeyBytes(bs.map { UInt8(truncatingIfNeeded: $0.intValue) }, port: Act.int(b["port"]) ?? 1); return nil },
         A(name: "window.minimize", args: "", control: "the yellow button") { _ in Act.window()?.miniaturize(nil); return nil },
         A(name: "window.restore", args: "", control: "the Dock icon") { _ in Act.window()?.deminiaturize(nil); return nil },
-    ]
+    ] + Dock.actions                                         // v20: dock.* (Dock.swift)
     static func find(_ n: String) -> A? { all.first { $0.name == n } }
     /// the on-screen controls call this (the same function the door calls); it logs who did what
     @discardableResult
@@ -520,6 +520,11 @@ final class Debug {
                 reply(Debug.json(j))
             }
             if what == "window" { Shot.window { give($0, $1) } }
+            else if what.hasPrefix("float:") {                      // v20: a floating dock's own window
+                let id = String(what.dropFirst(6))
+                if let w = Dock.shared.floatWindow(id), let cv = w.contentView { cv.layoutSubtreeIfNeeded(); give(Shot.cache(cv), ["frame": [w.frame.minX, w.frame.minY, w.frame.width, w.frame.height]]) }
+                else { reply(Debug.json(["ok": false, "error": "\(id) does not float"], 400)) }
+            }
             else if what == "stage" {
                 Shot.stage { img in give(img.flatMap { $0.tiffRepresentation }.flatMap { NSBitmapImageRep(data: $0) }, img == nil ? ["error": "the stage drew no frame"] : [:]) }
             } else if let p = Panels.all.first(where: { $0.id == what }) { Shot.panel(p) { give($0, [:]) } }
