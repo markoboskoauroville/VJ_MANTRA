@@ -186,6 +186,9 @@ final class Api {
         case ("POST", "/pitch"): return json(Ear.shared.route(r.body))
         case ("GET", "/instrument"): var j = Instrument.shared.json; j["ok"] = true; return json(j)
         case ("POST", "/instrument"): return json(Instrument.shared.route(r.body))
+        case ("GET", "/layout"): var j = Dock.shared.json; j["ok"] = true; return json(j)      // v21 (DockPanels.swift)
+        case ("GET", "/layouts"): return json(Dock.shared.layoutsJSON)
+        case ("POST", "/layout"): return json(Dock.shared.route(r.body))
         case ("GET", "/blocks"): var j = Blocks.shared.json; j["ok"] = true; return json(j)
         case ("POST", "/blocks"):
             let bl = Blocks.shared, b = r.body

@@ -18,34 +18,19 @@ struct MainView: View {
     @State private var lastMove = Date()
     private let fadeTimer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
+    @ObservedObject var dock = Dock.shared
     var body: some View {
-        if gang.screen { gangBody } else { stageBody }
-    }
-    /// v15 GANG: SOURCE | RECORD side by side under the top bar; nothing floats over the monitors
-    private var gangBody: some View {
-        VStack(spacing: 0) {
-            TopBar().frame(height: 50).padding(10)                                   // one row high (its ideal height is taller)
-            HStack(alignment: .top, spacing: 12) {
-                TransitionBar()
-                HelpLineView().frame(maxWidth: .infinity)
-            }
-            .padding(.horizontal, 12).fixedSize(horizontal: false, vertical: true)
-            if lk.showFace { HStack { LaunchkeyFace(); Spacer() }.padding(.horizontal, 12).padding(.top, 6).fixedSize(horizontal: false, vertical: true) }
-            GangScreen().padding(.top, 8).frame(maxHeight: .infinity).layoutPriority(1)   // the monitors take the rest
-        }
-        .background(Color.black)
-        .preferredColorScheme(.dark)
+        // v21: the gang screen is a dock too (a tab beside the stage); the window's minimum = what its docks need
+        let vf = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1440, height: 900)
+        let m = dock.minSize
+        stageBody.frame(minWidth: min(vf.width - 40, max(560, m.width + 12)), minHeight: min(vf.height - 40, max(380, m.height + 6)))
     }
     /// v20 DOCKS (Dock.swift): the top bar, then every panel a dock around the stage; nothing floats over the picture
     private var stageBody: some View {
         ZStack {
             Color.black
-            VStack(spacing: 0) {
-                // one row high, never wider than the window: narrower windows scroll it sideways (it becomes a dock in step 3)
-                ScrollView(.horizontal) { TopBar().padding(.horizontal, 8).fixedSize() }
-                    .scrollIndicators(.never).frame(height: 50).frame(maxWidth: .infinity, alignment: .leading)
-                DockArea().padding(.horizontal, 6).padding(.bottom, 6)
-            }
+            // v21: the top bar is three docks (PRESETS, SOUND, SWITCHES); the window's own title bar is hidden, 28 pt kept for its keys
+            DockArea().padding(.horizontal, 6).padding(.bottom, 6).padding(.top, 28)
             .opacity(ui.search ? 0 : 1)
             if ui.search { SearchOverlay() }
         }
@@ -93,56 +78,8 @@ struct TopBar: View {
     @State private var outputs: [AudioDev] = []
     @State private var apps: [(String, String)] = []
     var body: some View {
-        let sk = skins.skin
-        HStack(spacing: 12) {
-            E16Badge(connected: e16.connected) { E16Link.shared.refresh(now: true) }
-            Text("VJ MANTRA").font(.system(size: 15, weight: .heavy)).tracking(1).foregroundStyle(sk.ink)
-            Text("v\(VERSION)").font(.system(size: 11, weight: .semibold)).foregroundStyle(sk.dim)
-            Divider().frame(height: 22)
-            Button { Act.run("preset.prev") } label: { Image(systemName: "chevron.left") }.buttonStyle(.plain)
-            PresetMenu()
-            Button { Act.run("search.open") } label: { Image(systemName: "magnifyingglass") }.buttonStyle(.plain)
-                .help("Search the visualizations (⌘F)")
-            Button { Act.run("preset.next") } label: { Image(systemName: "chevron.right") }.buttonStyle(.plain)
-            HistoryArrows()
-            Divider().frame(height: 22)
-            Menu {
-                Section("Input device") {
-                    ForEach(inputs) { d in Button(d.name) { audio.setSource("dev:" + d.uid) } }
-                }
-                Section("An app's own sound") {
-                    ForEach(apps, id: \.0) { a in Button(a.1) { audio.setSource("app:" + a.0) } }
-                }
-                Button("No sound in") { audio.setSource("") }
-            } label: { Label("IN " + audio.sourceName, systemImage: "waveform") }
-                .menuStyle(.borderlessButton).frame(width: 120)
-            LevelBar(v: audio.level).frame(width: 60, height: 6)
-            Menu {
-                ForEach(outputs) { d in Button(d.name) { audio.setOutput(d.uid) } }
-                Button("No pass-through") { audio.setOutput("") }
-            } label: { Label("OUT " + (Audio.device(audio.output, input: false)?.name ?? "none"), systemImage: "speaker.wave.2") }
-                .menuStyle(.borderlessButton).frame(width: 120)
-            Slider(value: $audio.through, in: 0...1).frame(width: 60).help("Pass-through level")
-            Spacer()
-            if !audio.problem.isEmpty { Text(audio.problem).font(.system(size: 11)).foregroundStyle(sk.hot).lineLimit(1) }
-            Text(String(format: "%.0f fps", stage.fps)).font(.system(size: 11).monospacedDigit()).foregroundStyle(sk.dim)
-            Button { Act.run("live") } label: {
-                Text("LIVE").font(.system(size: 12, weight: .heavy)).frame(width: 52, height: 22)
-                    .background(stage.live ? Color(red: 0.2, green: 0.82, blue: 0.48) : Color.clear, in: RoundedRectangle(cornerRadius: 4))
-                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(stage.live ? Color.clear : Color.white, lineWidth: 1))
-                    .foregroundStyle(stage.live ? Color.black : Color.white)
-            }.buttonStyle(.plain).disabled(NSScreen.screens.count < 2 && !stage.live)
-                .help(NSScreen.screens.count < 2 ? "LIVE needs a second display" : "The stage full screen on the other display")
-            GangButton()                                              // v15 (Gang.swift)
-            RecButton()                                               // VJ4 (Recorder.swift)
-            LayersButton()                                            // VJ8 (Layers.swift)
-            NovationButton()                                          // v11 (LaunchkeyFace.swift)
-            SkinButton()
-        }
-        .padding(.horizontal, 14).padding(.vertical, 8)
-        .glass()
-        .onAppear(perform: reload)
-        .onHover { if $0 { reload() } }
+        // v21: the three docks side by side (kept for the gang screen of old and the 'topbar' shot)
+        HStack(spacing: 16) { PresetBar(); SoundBar(); SwitchBar() }.padding(.horizontal, 12).padding(.vertical, 8)
     }
     private func reload() { inputs = Audio.devices(input: true); outputs = Audio.devices(input: false); apps = Audio.soundApps() }
 }
@@ -267,8 +204,15 @@ final class UIState: ObservableObject {
     /// VJ3 (Marko 19:05): All / Favourites / History (Browser.swift), the same in the search and the dropdown
     @Published var filter: BrowseFilter = .all
     /// v16 (debug layer): the recorder and layers screens open (were the buttons' own @State: now the door opens them too)
-    @Published var recOpen = false
-    @Published var layersOpen = false
+    /// v21: they are docks now; open = the dock shown (Dock.swift), the same switch from the button, the menu and the door
+    var recOpen: Bool {
+        get { !Dock.shared.isClosed("recorder") }
+        set { if newValue { Dock.shared.show("recorder") } else { Dock.shared.close("recorder") }; objectWillChange.send() }
+    }
+    var layersOpen: Bool {
+        get { !Dock.shared.isClosed("layers") }
+        set { if newValue { Dock.shared.show("layers") } else { Dock.shared.close("layers") }; objectWillChange.send() }
+    }
     /// v16: a window shot is being drawn (the black under the stage see-through); wake = show the faded controls; faded = they rest
     @Published var shotClear = false
     @Published var wake = Date.distantPast

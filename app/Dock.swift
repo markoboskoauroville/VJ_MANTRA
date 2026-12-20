@@ -68,21 +68,20 @@ final class Dock: ObservableObject {
         DockPanel(id: "instrument", title: "INSTRUMENT", min: CGSize(width: 260, height: 120), fit: .scroll) { AnyView(InstrumentPanel()) },
         DockPanel(id: "transition", title: "TRANSITION", min: CGSize(width: 260, height: 50), fit: .scale(min: 0.6, max: 1.0)) { AnyView(TransitionBar()) },
         DockPanel(id: "help", title: "HELP LINE", min: CGSize(width: 200, height: 40), fit: .scroll) { AnyView(HelpLineView()) },
+        // v21 (step 3): the top bar as three docks, the popovers and the gang screen as docks, the preset browser, debug
+        DockPanel(id: "presets", title: "PRESETS", min: CGSize(width: 300, height: 36), fit: .scroll) { AnyView(PresetBar()) },
+        DockPanel(id: "sound", title: "SOUND", min: CGSize(width: 300, height: 36), fit: .scroll) { AnyView(SoundBar()) },
+        DockPanel(id: "switches", title: "SWITCHES", min: CGSize(width: 300, height: 36), fit: .scroll) { AnyView(SwitchBar()) },
+        DockPanel(id: "layers", title: "LAYERS", min: CGSize(width: 300, height: 160), fit: .scroll) { AnyView(LayersPanel()) },
+        DockPanel(id: "recorder", title: "RECORDER", min: CGSize(width: 340, height: 160), fit: .scroll) { AnyView(RecorderPanel()) },
+        DockPanel(id: "gang", title: "GANG", min: CGSize(width: 480, height: 280), fit: .fill) { AnyView(GangScreen()) },
+        DockPanel(id: "browser", title: "PRESET BROWSER", min: CGSize(width: 320, height: 240), fit: .fill) { AnyView(BrowserDockView()) },
+        DockPanel(id: "debug", title: "DEBUG", min: CGSize(width: 280, height: 120), fit: .scroll) { AnyView(DebugDockView()) },
     ]
     static func panel(_ id: String) -> DockPanel? { panels.first { $0.id == id } }
 
-    /// the first layout (CONTROL-like): the stage large, Launchkey + E16 under it, the small docks at the right
-    static var defaultLayout: DockLayout {
-        let left = DockNode.split(vertical: true, kids: [
-            .tabs(ids: ["stage"], active: 0),
-            .split(vertical: false, kids: [.tabs(ids: ["launchkey"], active: 0), .tabs(ids: ["e16"], active: 0)], sizes: [0.64, 0.36]),
-        ], sizes: [0.62, 0.38])
-        let right = DockNode.split(vertical: true, kids: [
-            .tabs(ids: ["nowplaying"], active: 0), .tabs(ids: ["instrument"], active: 0),
-            .tabs(ids: ["transition"], active: 0), .tabs(ids: ["help"], active: 0),
-        ], sizes: [0.3, 0.38, 0.14, 0.18])
-        return DockLayout(root: .split(vertical: false, kids: [left, right], sizes: [0.75, 0.25]))
-    }
+    /// the first layout: CONTROL (DockPanels.swift has the six)
+    static var defaultLayout: DockLayout { builtIn("CONTROL")! }
 
     @Published var layout: DockLayout { didSet { save() } }
     @Published var locked: Bool { didSet { UserDefaults.standard.set(locked, forKey: "dock.locked") } }
@@ -109,14 +108,17 @@ final class Dock: ObservableObject {
         if let data = try? JSONEncoder().encode(layout) { UserDefaults.standard.set(data, forKey: "dock.layout") }
     }
     /// a saved layout from an older version: unknown docks out, docks added since then in at the right
-    static func repaired(_ l0: DockLayout) -> DockLayout {
+    static func repaired(_ l0: DockLayout, closeNew: Bool = false) -> DockLayout {
         var l = l0
         let known = Set(panels.map { $0.id })
         for id in l.root?.ids ?? [] where !known.contains(id) { l.root = l.root.flatMap { removing(id, from: $0) } }
         l.floating = l.floating.filter { known.contains($0.key) }
         l.closed = l.closed.filter { known.contains($0) }
         let placed = Set((l.root?.ids ?? []) + Array(l.floating.keys) + l.closed)
-        for p in panels where !placed.contains(p.id) { l.root = inserting(p.id, into: l.root, target: "@root", zone: .right) }
+        for p in panels where !placed.contains(p.id) {
+            if closeNew || startClosed.contains(p.id) { l.closed.append(p.id) }
+            else { l.root = inserting(p.id, into: l.root, target: "@root", zone: .right) }
+        }
         return l
     }
 
@@ -295,11 +297,19 @@ final class Dock: ObservableObject {
         l.closed.append(id)
         layout = l
         if id == "launchkey" { Launchkey.shared.showFace = false }
+        if id == "gang", Gang.shared.screen { Gang.shared.screen = false }
         vlog("dock", "\(id) closed")
     }
 
     func show(_ id: String) {
         if id == "launchkey" { Launchkey.shared.showFace = true }
+        if id == "gang" {                                       // the gang monitors show the stage too: a tab beside the stage, in front
+            if !Gang.shared.screen { Gang.shared.screen = true }
+            if layout.root?.ids.contains("gang") == true || isFloating("gang") { activate("gang"); return }
+            var l = layout; l.closed.removeAll { $0 == "gang" }; layout = l
+            let k = layout.root.map { Dock.leafKeys($0) }?.first { $0.split(separator: "|").contains("stage") } ?? "@root"
+            move("gang", to: k, zone: k == "@root" ? .right : .center); return
+        }
         guard isClosed(id) || (layout.root?.ids.contains(id) != true && layout.floating[id] == nil) else { return }
         var l = layout
         l.closed.removeAll { $0 == id }
@@ -324,11 +334,43 @@ final class Dock: ObservableObject {
         layout.root = Dock.settingSizes(s, at: path, in: r)
     }
 
-    func reset() {
-        for id in layout.floating.keys { closeWindow(id) }
-        Launchkey.shared.showFace = true
-        layout = Dock.defaultLayout
-        vlog("dock", "layout reset")
+    /// Reset: the built-in CONTROL layout (his saved ones stay)
+    func reset() { apply(Dock.defaultLayout, name: "CONTROL") }
+
+    func closeFloating(_ id: String) { closeWindow(id) }
+    func reopen(_ id: String) { openWindow(id) }
+    /// the Launchkey's face and the gang screen are switches too: they follow the layout
+    func syncSwitches() {
+        let lk = layout.root?.ids.contains("launchkey") == true || isFloating("launchkey")
+        if Launchkey.shared.showFace != lk { Launchkey.shared.showFace = lk }
+        let g = layout.root?.ids.contains("gang") == true || isFloating("gang")
+        if Gang.shared.screen != g { Gang.shared.screen = g }
+    }
+
+    /// CONTROLLERS: the Launchkey and the E16 side by side in one split (one click), or apart again
+    var controllersTogether: Bool {
+        func look(_ n: DockNode) -> Bool {
+            guard case .split(let v, let kids, _) = n else { return false }
+            if !v {
+                for i in kids.indices.dropLast() {
+                    if case .tabs(let a, _) = kids[i], case .tabs(let b, _) = kids[i + 1], a == ["launchkey"], b == ["e16"] { return true }
+                }
+            }
+            return kids.contains { look($0) }
+        }
+        return layout.root.map(look) ?? false
+    }
+    func controllers(_ on: Bool) {
+        guard !locked else { return }
+        if on {
+            if layout.root?.ids.contains("launchkey") != true {
+                let k = layout.root.map { Dock.leafKeys($0) }?.first { $0.split(separator: "|").contains("stage") } ?? "@root"
+                move("launchkey", to: k, zone: .bottom)
+            }
+            if let k = layout.root.map({ Dock.leafKeys($0) })?.first(where: { $0 == "launchkey" }) { move("e16", to: k, zone: .right) }
+        } else if controllersTogether {
+            move("e16", to: "@root", zone: .right)
+        }
     }
 
     // MARK: the drag (DragGesture in the title bar; the mouse read in screen points, so a floating window drags back in)
@@ -378,7 +420,17 @@ final class Dock: ObservableObject {
             let d = [(DockZone.left, fx), (.right, 1 - fx), (.top, fy), (.bottom, 1 - fy)]
             return (k, d.min { $0.1 < $1.1 }!.0)
         }
-        return nil
+        // v21: in a gap near a dock (32 pt): it snaps to that dock's nearest side
+        var best: (String, DockZone, CGFloat)?
+        for (k, f) in frames where k != Dock.key([id]) {
+            let dx = p.x < f.minX ? f.minX - p.x : (p.x > f.maxX ? p.x - f.maxX : 0)
+            let dy = p.y < f.minY ? f.minY - p.y : (p.y > f.maxY ? p.y - f.maxY : 0)
+            let d = max(dx, dy)
+            guard d <= 32 else { continue }
+            let z: DockZone = dx >= dy ? (p.x < f.minX ? .left : .right) : (p.y < f.minY ? .top : .bottom)
+            if best == nil || d < best!.2 { best = (k, z, d) }
+        }
+        return best.map { ($0.0, $0.1) }
     }
 
     // MARK: floating windows
@@ -423,7 +475,7 @@ final class Dock: ObservableObject {
     var json: [String: Any] {
         let data = (try? JSONEncoder().encode(layout)) ?? Data()
         let tree = (try? JSONSerialization.jsonObject(with: data)) ?? [:]
-        return ["layout": tree, "locked": locked, "min": ["w": minSize.width, "h": minSize.height],
+        return ["layout": tree, "name": layoutName, "controllers_together": controllersTogether, "locked": locked, "min": ["w": minSize.width, "h": minSize.height],
                 "docks": Dock.panels.map { p in ["id": p.id, "title": p.title, "closed": isClosed(p.id), "floating": isFloating(p.id),
                                                  "collapsed": layout.collapsed.contains(p.id)] as [String: Any] },
                 "frames": frames.mapValues { ["x": $0.minX, "y": $0.minY, "w": $0.width, "h": $0.height] }]
@@ -454,7 +506,7 @@ final class Dock: ObservableObject {
         Act.A(name: "dock.sizes", args: "path [ints], sizes [numbers]", control: "drag a divider") { b in
             guard let s = b["sizes"] as? [NSNumber] else { return "sizes?" }
             Dock.shared.setSizes(s.map { $0.doubleValue }, at: (b["path"] as? [NSNumber])?.map { $0.intValue } ?? []); return nil },
-    ]
+    ] + Dock.layoutActions
 }
 
 // MARK: - the window's dock area
@@ -462,6 +514,7 @@ final class Dock: ObservableObject {
 struct DockArea: View {
     @ObservedObject var dock = Dock.shared
     @ObservedObject var lk = Launchkey.shared
+    @ObservedObject var gang = Gang.shared
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .topLeading) {
@@ -476,6 +529,10 @@ struct DockArea: View {
             .onAppear { dock.rootFrame = g.frame(in: .global) }
             .onChange(of: g.frame(in: .global)) { _, f in dock.rootFrame = f }
             // the Launchkey's own x and the top bar's NOVATION switch close and open its dock (one state: showFace)
+            .onChange(of: gang.screen) { _, on in
+                let there = dock.layout.root?.ids.contains("gang") == true || dock.isFloating("gang")
+                if !on && there { dock.close("gang") } else if on && !there { dock.show("gang") } else if on { dock.activate("gang") }
+            }
             .onChange(of: lk.showFace) { _, on in
                 let there = dock.layout.root?.ids.contains("launchkey") == true || dock.isFloating("launchkey")
                 if !on && there { dock.close("launchkey") } else if on && !there { dock.show("launchkey") }
@@ -775,6 +832,9 @@ struct DockCommands: Commands {
             ForEach(Dock.panels, id: \.id) { p in
                 Toggle(p.title.capitalized, isOn: Binding(get: { !dock.isClosed(p.id) }, set: { _ in dock.toggle(p.id) }))
             }
+            Divider()
+            Toggle("Controllers together", isOn: Binding(get: { dock.controllersTogether }, set: { dock.controllers($0) }))
+                .keyboardShortcut("k", modifiers: [.command, .option])
             Divider()
             Toggle("Lock docks", isOn: $dock.locked).keyboardShortcut("l", modifiers: [.command, .option])
             Button("Reset docks") { dock.reset() }

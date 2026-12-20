@@ -297,6 +297,10 @@ enum Panels {
         P(id: "nowplaying", title: "Now playing (v17)", width: nil) { AnyView(NowPlayingPanel().frame(width: 310).padding(10)) },
         P(id: "instrument", title: "Instrument (v18)", width: nil) { AnyView(InstrumentPanel().frame(width: 310).padding(10)) },
         P(id: "blocks", title: "Panels column (v17)", width: nil) { AnyView(BlockColumn()) },
+        P(id: "presets", title: "Presets (v21)", width: nil) { AnyView(PresetBar().padding(12)) },
+        P(id: "sound", title: "Sound (v21)", width: nil) { AnyView(SoundBar().padding(12)) },
+        P(id: "switches", title: "Switches (v21)", width: nil) { AnyView(SwitchBar().padding(12)) },
+        P(id: "debugdock", title: "Debug dock (v21)", width: 420) { AnyView(DebugDockView().padding(12)) },
     ]
 }
 

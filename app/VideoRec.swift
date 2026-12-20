@@ -312,7 +312,6 @@ struct RecButton: View {
         }
         .buttonStyle(.plain)
         .help("The recorder: choose the layers, the resolution and the frame rate, then REC. Only the picture is recorded, never the controls.")
-        .popover(isPresented: $ui.recOpen, arrowEdge: .bottom) { RecorderPanel().frame(width: 420) }
     }
 }
 

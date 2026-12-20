@@ -7,7 +7,7 @@
 import SwiftUI
 import AppKit
 
-let VERSION = 20
+let VERSION = 21
 let APP_NAME = "VJ Mantra"
 
 @main
@@ -15,11 +15,11 @@ struct VJMantraApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
     var body: some Scene {
         WindowGroup("VJ Mantra · v\(VERSION)") {
-            MainView().frame(minWidth: 760, minHeight: 520)          // v20: the docks' own minimum is checked in Dock.minSize
+            MainView()                                              // v21: its minimum is what its docks need (Dock.minSize)
         }
         .defaultSize(width: 1440, height: 860)
         .windowStyle(.hiddenTitleBar)
-        .commands { DockCommands() }                                // v20: the Docks menu (Dock.swift)
+        .commands { DockCommands(); LayoutCommands() }                                // v20: the Docks menu (Dock.swift)
     }
 }
 

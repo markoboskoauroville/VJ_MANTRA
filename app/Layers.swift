@@ -225,7 +225,6 @@ struct LayersButton: View {
         }
         .buttonStyle(.plain)
         .help("A picture, a pattern or text in the picture. Load here, or drop the file onto the stage.")
-        .popover(isPresented: $ui.layersOpen, arrowEdge: .bottom) { LayersPanel().frame(width: 380) }
     }
 }
 
