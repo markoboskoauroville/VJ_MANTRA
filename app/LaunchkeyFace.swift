@@ -54,7 +54,8 @@ struct LaunchkeyFace: View {
             keys
         }
         .padding(10)
-        .frame(width: 640)
+        .frame(width: 700)                                   // 52 + 12 + 8 x 66 + 7 x 6 + padding: measured overflow at 640 (v11)
+        .fixedSize()
         .solidPanel()
         .onReceive(t) { tick = $0 }
         .onChange(of: lk.lastAt) { _, v in tick = max(tick, v) }
@@ -180,7 +181,7 @@ struct LaunchkeyFace: View {
     private var keys: some View {
         let favs = Stage.shared.names.filter { lib.isFavourite($0) }
         let whites = (48...72).filter { ![1, 3, 6, 8, 10].contains($0 % 12) }
-        let w: CGFloat = 620 / CGFloat(whites.count)
+        let w: CGFloat = 676 / CGFloat(whites.count)
         return ZStack(alignment: .topLeading) {
             HStack(spacing: 1) {
                 ForEach(whites, id: \.self) { n in key(n, favs: favs, white: true).frame(width: w - 1, height: 54) }
@@ -190,7 +191,7 @@ struct LaunchkeyFace: View {
                 key(n, favs: favs, white: false).frame(width: w * 0.6, height: 32).offset(x: CGFloat(before) * w - w * 0.3)
             }
         }
-        .frame(width: 620, height: 54, alignment: .topLeading)
+        .frame(width: 676, height: 54, alignment: .topLeading)
     }
     private func key(_ n: Int, favs: [String], white: Bool) -> some View {
         let i = n - 48, has = i < favs.count, down = lk.held.contains(n) || lit("key \(n)")
