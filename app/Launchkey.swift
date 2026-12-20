@@ -261,6 +261,16 @@ final class Launchkey: ObservableObject {
     static let bottom = ["Back", "Forward", "Previous visualization", "Next visualization", "Pattern layer", "Image layer", "Text layer", "REC"]
     private func pad(_ i: Int, source: String) {
         let vj = VJ.shared
+        if shift && (i == 0 || i == 1) {                           // v14 (strategy: two entries if free controls exist): Shift + top pads 1, 2
+            let tr = Transition.shared
+            if i == 0 { tr.nextKind() } else { tr.nextLength() }
+            HelpLine.shared.show(device: dev(source) + " Shift + pad \(i + 1)", name: i == 0 ? "Transition" : "Transition length",
+                                 what: i == 0 ? "the next kind of transition between visualizations" : "the next length: 0.5, 1, 2, 4 s (or 6, 12, 25, 50 frames)",
+                                 value: i == 0 ? tr.name : tr.lengthText)
+            display(i == 0 ? "Transition" : "Length", i == 0 ? tr.name : tr.lengthText)
+            vj.touch(source: source)
+            return
+        }
         if i < 8 {                                                 // top row: push of E16 knobs 1-8
             vj.control = "pad \(i + 1)"
             vj.push(knob: i, source: source)

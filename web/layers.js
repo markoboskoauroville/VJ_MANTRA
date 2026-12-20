@@ -40,7 +40,10 @@
 
   function attach(v, cv) {
     viz = v; stage = cv;
-    feeder = root.VJFeed ? root.VJFeed.create(v) : null;
+    // v14: two visualizers take turns (transitions): one feeder each, made once
+    attach.feeders = attach.feeders || new Map();
+    if (root.VJFeed && !attach.feeders.has(v)) attach.feeders.set(v, root.VJFeed.create(v));
+    feeder = root.VJFeed ? attach.feeders.get(v) : null;
     if (!top.parentNode) document.body.appendChild(top);
     for (const k of KINDS) dirty[k] = true;
   }

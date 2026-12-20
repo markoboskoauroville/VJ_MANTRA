@@ -29,7 +29,7 @@ final class VideoRec: ObservableObject {
     // the choices, kept between starts
     @Published var layers: [String: Bool] { didSet { save() } }
     @Published var size: String { didSet { save() } }
-    @Published var fps: Int { didSet { save() } }
+    @Published var fps: Int { didSet { save(); Transition.shared.push() } }
     @Published var format: String { didSet { save() } }
     @Published var alsoTake: Bool { didSet { save() } }
     // the state
@@ -193,6 +193,12 @@ final class VideoRec: ObservableObject {
         let ix = Int((CACurrentMediaTime() - t0) * Double(fps))
         if ix > asked { asked = ix; return ix }
         return -1
+    }
+
+    /// v14: the recording's frame position now (fractional), -1 when not recording: the page's transitions count frames by it
+    func framePos() -> Double {
+        guard recording, clockOn, !finishing else { return -1 }
+        return (CACurrentMediaTime() - t0) * Double(fps)
     }
 
     @discardableResult

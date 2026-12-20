@@ -127,6 +127,8 @@ final class Api {
                 "POST /engine": "{engine: 'milkdrop'} (pattern: the VJ5 web module is not in the app yet: 501)",
                 "POST /mutate": "(pattern engine, not in the app yet: 501)",
                 "POST /record": "v8 RECORDER: {on?: true|false (default: flip), layers?: {visualization, pattern, image, text: bool}, size?: '1920x1080'|'1280x720', fps?: 25|30|50|60, format?: 'prores'|'h264', take?: bool} the file from the chosen layers only, into ~/Movies/VJ Mantra/. GET /record: the state (seconds, written, dropped, file)",
+                "GET /transition": "v14: the transition between visualizations: kind, len, unit s|f, frames, seconds, dir, swipeIn, luma, softness, invert, white",
+                "POST /transition": "{kind?: cut|blend|fade|swipe|slide|fadecolour|luma, len?, unit?: s|f, dir?: left|right|up|down, swipeIn?, luma?, softness?, invert?, white?}",
                 "GET /launchkey": "v10: the Novation Launchkey: connected, name, shift, the last control, knobs, pads (light colours), the last messages",
                 "POST /launchkey": "{bytes: [0xB0, 85, 64], port?: 0 keys | 1 DAW} the same path as the hardware | {press: 'knob 3'|'pad 12'|'key 60'|'shift'|'mod', value?}",
                 "POST /take": "{on: true|false, name?} a take: take.wav + take.json (every knob move, preset change, gain, layer change on the sound clock) in /Volumes/EXT_1TB/VJ_MANTRA/takes/<stamp>; render it with tools/take_render.py. GET /record: the state",
@@ -216,6 +218,8 @@ final class Api {
             return fail("engine 'milkdrop' only: the pattern engine (VJ5 web module) is not in the app yet", 501)
         case ("POST", "/record"): return json(VideoRec.shared.route(r.body))
         case ("GET", "/record"): var j = VideoRec.shared.json; j["ok"] = true; return json(j)
+        case ("GET", "/transition"): return json(Transition.shared.route([:]))
+        case ("POST", "/transition"): return json(Transition.shared.route(r.body))
         case ("GET", "/launchkey"): var j = Launchkey.shared.json; j["ok"] = true; return json(j)
         case ("POST", "/launchkey"):
             let lk = Launchkey.shared

@@ -14,6 +14,7 @@
 <script src="pattern.js"></script>
 <script src="layers.js"></script>
 <script src="rec.js"></script>
+<script src="transition.js"></script>
 <script>
 // VJ Mantra's stage (VJ2, 19.12.2026). butterchurn (MilkDrop in WebGL 2, MIT) in the app's WKWebView: the Meditation Room
 // pattern (MANTRA_ROOM/mac/app/Viz.swift). Swift drives it: 60 times a second vj.tick(L, R) with the last 1024 samples as hex
@@ -30,16 +31,33 @@ const resolve = VJHook.resolve, hooked = VJHook.hooked;
 window.OV = {}; window.SW = {}; window.OUT = {};
 let PARAMS = [];             // [{key, var, kind, name}] (the same list as VJHook.params())
 let viz = null, ix = 0, frames = 0;
+// v14 TRANSITIONS (transition.js): two visualizers on the stage's one WebGL context; `viz` is the one showing (or arriving)
+let vA = null, vB = null, lastRf = -1;
+const vizOpts = () => ({ width: cv.width, height: cv.height, pixelRatio: 1, textureRatio: 1 });
+function spare() {
+  if (!vB) { vB = BC.createVisualizer(actx, cv, vizOpts()); }
+  return viz === vA ? vB : vA;
+}
 const actx = new (window.AudioContext || window.webkitAudioContext)();   // butterchurn needs one; nothing plays into it
 const cv = document.getElementById("c");
 function size() {
   const f = window.VJRec && VJRec.size();             // v8: while recording the canvas is the recording's size (CSS stretches it)
   const w = f ? f[0] : Math.max(2, Math.round(innerWidth * devicePixelRatio)), h = f ? f[1] : Math.max(2, Math.round(innerHeight * devicePixelRatio));
-  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; if (viz) viz.setRendererSize(w, h); }
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; for (const v of [vA, vB]) if (v) v.setRendererSize(w, h); }
 }
 function load(i, blend) {
   ix = ((i % NAMES.length) + NAMES.length) % NAMES.length;
-  if (viz) viz.loadPreset(hooked(ALL[NAMES[ix]]), blend == null ? 2 : blend);
+  if (!viz) return state();
+  const pr = hooked(ALL[NAMES[ix]]), T = window.VJTrans, kind = T ? T.kind : 'blend';
+  if (blend === 0 || kind === 'cut') { if (T) T.cancel(); viz.loadPreset(pr, 0); }          // the start, and Cut
+  else if (kind === 'blend') { T.cancel(); viz.loadPreset(pr, T.seconds()); }                // Blend (engine): butterchurn's own
+  else {                                                     // every other kind: the new preset in the other visualizer, mixed
+    const to = spare();
+    to.loadPreset(pr, 0);
+    T.begin(viz, to, { rec: lastRf >= 0, rf: lastRf });
+    viz = to;
+    if (window.VJLayers) VJLayers.attach(viz, cv);         // a fed layer goes into the arriving one
+  }
   return state();
 }
 function state() { return JSON.stringify({ name: NAMES[ix] || "", ix, count: NAMES.length, ok: !!viz }); }
@@ -50,8 +68,9 @@ window.vj = {
     PARAMS = VJHook.setParams(params);
     for (const p of PARAMS) if (p.name) { if (p.kind === "b") SW[p.name] = null; else OV[p.name] = 0; }
     size();
-    viz = BC.createVisualizer(actx, cv, { width: cv.width, height: cv.height, pixelRatio: 1, textureRatio: 1 });
+    viz = vA = BC.createVisualizer(actx, cv, vizOpts());
     if (window.VJLayers) VJLayers.attach(viz, cv);   // VJ8 layers (layers.js)
+    spare();                                          // v14: the second visualizer made now, not at the first switch (a 124 ms hitch, measured)
     let i = typeof start === "string" ? NAMES.indexOf(start) : (start | 0);
     if (i < 0) i = 0;
     load(i, 0);
@@ -66,12 +85,15 @@ window.vj = {
     return i < 0 ? JSON.stringify({ error: "no such preset" }) : load(i, blend);
   },
   names() { return JSON.stringify(NAMES); },
-  tick(l, r, rec) {
+  tick(l, r, rec, rf) {
     if (!viz) return "";
     size();
     hex(l, L); hex(r, R); for (let i = 0; i < 1024; i++) M[i] = (L[i] + R[i]) >> 1;
     if (window.VJLayers) VJLayers.frame();           // VJ8: a fed picture goes into the buffer before the frame
-    viz.render({ audioLevels: { timeByteArray: M, timeByteArrayL: L, timeByteArrayR: R } });
+    lastRf = rf == null ? -1 : rf;
+    const audio = { audioLevels: { timeByteArray: M, timeByteArrayL: L, timeByteArrayR: R } };
+    if (window.VJTrans && VJTrans.active()) VJTrans.frame(viz.renderer.gl, cv.width, cv.height, v => v.render(audio), rec == null ? -1 : rec, lastRf);
+    else viz.render(audio);
     frames++;
     const rc = window.VJRec && rec != null && rec >= 0 ? VJRec.capture(viz, cv, rec) : "";   // v8 RECORDER: frame `rec` of the file
     const o = {};
@@ -80,7 +102,8 @@ window.vj = {
   },
   state,
   layers: window.VJLayers,
-  rec: window.VJRec
+  rec: window.VJRec,
+  trans: window.VJTrans
 };
 addEventListener("resize", size);
 </script></body></html>

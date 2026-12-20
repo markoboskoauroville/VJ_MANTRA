@@ -29,7 +29,11 @@ struct MainView: View {
             }
             VStack(spacing: 0) {
                 TopBar().padding(10)
-                HelpLineView()                                    // v9: what the hardware just touched (HelpLine.swift)
+                HStack(alignment: .top, spacing: 12) {
+                    TransitionBar()                               // v14: always on screen (Transition.swift)
+                    HelpLineView().frame(maxWidth: .infinity)     // v9: what the hardware just touched (HelpLine.swift)
+                }
+                .padding(.horizontal, 12)
                 if lk.showFace {                                  // v11: the on-screen Launchkey at the top (LaunchkeyFace.swift)
                     HStack { LaunchkeyFace(); Spacer() }.padding(.horizontal, 12).padding(.top, 6)
                 }

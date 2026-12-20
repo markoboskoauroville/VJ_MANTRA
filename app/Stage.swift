@@ -53,6 +53,7 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
             self.ready = true
             self.js("vj.names()") { n in self.names = (try? JSONSerialization.jsonObject(with: Data(n.utf8))) as? [String] ?? [] }
             for p in vj.hooked { self.override(p, Stage.currentOverride(p)) }   // the knobs as they stand
+            Transition.shared.push()                                       // v14: the chosen transition
             self.start()
         }
     }
@@ -81,7 +82,8 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
         n += 1
         let (l, r) = Audio.shared.scopeHex()
         let cap = VideoRec.shared.due()                                  // v8: the frame of the file this tick captures (-1 none)
-        web.evaluateJavaScript("vj.tick('\(l)','\(r)',\(cap))") { [weak self] res, _ in
+        let rf = VideoRec.shared.framePos()                              // v14: the recording's frame clock (transitions exact in frames)
+        web.evaluateJavaScript("vj.tick('\(l)','\(r)',\(cap),\(rf))") { [weak self] res, _ in
             guard let s = self else { return }
             s.inflight = false
             s.cnt += 1
