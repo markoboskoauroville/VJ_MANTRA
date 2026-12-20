@@ -98,7 +98,9 @@ window.vj = {
     const rc = window.VJRec && rec != null && rec >= 0 ? VJRec.capture(viz, cv, rec) : "";   // v8 RECORDER: frame `rec` of the file
     const o = {};
     for (const p of PARAMS) if (p.name && OUT[p.name] !== undefined) o[p.key] = +OUT[p.name];
-    return JSON.stringify({ v: o, f: frames, rec: rc });
+    let shot = "";                                   // v16 debug layer: /debug/shot asks for the next frame, copied before the task ends
+    if (vj.shotNext) { try { shot = cv.toDataURL(vj.shotNext); } catch (e) { shot = ""; } vj.shotNext = null; }
+    return JSON.stringify(shot ? { v: o, f: frames, rec: rc, shot } : { v: o, f: frames, rec: rc });
   },
   state,
   layers: window.VJLayers,

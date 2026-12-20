@@ -15,6 +15,7 @@ final class HelpLine: ObservableObject {
 
     func show(device: String, name: String, what: String, value: String) {
         line = Line(device: device, name: name, what: what, value: value)
+        vlog("touch", "\(device) · \(name): \(value)")
         at = Date()
     }
     /// the device word for a VJ source ("" = do not show: the mouse on the on-screen E16 has its own hover help)

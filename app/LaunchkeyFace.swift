@@ -38,7 +38,7 @@ struct LaunchkeyFace: View {
                 Circle().fill(lk.connected ? lkGreen : Color.white).frame(width: 8, height: 8)
                 Text(lk.connected ? "connected" : "not plugged in: the screen one works").font(.system(size: 10)).foregroundStyle(.white.opacity(0.6))
                 Spacer()
-                Button { lk.showFace = false } label: { Image(systemName: "xmark") }.buttonStyle(.plain).foregroundStyle(.white.opacity(0.6))
+                Button { Act.run("novation.face", ["on": false]) } label: { Image(systemName: "xmark") }.buttonStyle(.plain).foregroundStyle(.white.opacity(0.6))
                     .help("Hide the on-screen Launchkey (NOVATION in the top bar brings it back)")
             }
             HStack(alignment: .top, spacing: 12) {
@@ -214,7 +214,7 @@ struct LaunchkeyFace: View {
 struct NovationButton: View {
     @ObservedObject var lk = Launchkey.shared
     var body: some View {
-        Button { lk.showFace.toggle() } label: {
+        Button { Act.run("novation.face") } label: {
             Text("NOVATION").font(.system(size: 12, weight: .heavy)).frame(width: 86, height: 22)
                 .background(lk.showFace ? lkGreen : Color.clear, in: RoundedRectangle(cornerRadius: 4))
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(lk.showFace ? Color.clear : Color.white, lineWidth: 1))

@@ -15,7 +15,6 @@ struct MainView: View {
     @ObservedObject var lk = Launchkey.shared
     @ObservedObject var gang = Gang.shared
     @State private var lastMove = Date()
-    @State private var faded = false
     private let fadeTimer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -38,7 +37,7 @@ struct MainView: View {
     }
     private var stageBody: some View {
         ZStack {
-            Color.black
+            Color.black.opacity(ui.shotClear ? 0 : 1)
             StageHost()
             if stage.live {
                 VStack(spacing: 8) {
@@ -62,17 +61,18 @@ struct MainView: View {
                     E16Face().padding(12)
                 }
             }
-            .opacity(ui.search ? 0 : (faded ? 0.08 : 1))          // the search hides the floating controls (nothing shows through it)
-            .animation(.easeInOut(duration: 0.6), value: faded)
+            .opacity(ui.search ? 0 : (ui.faded ? 0.08 : 1))          // the search hides the floating controls (nothing shows through it)
+            .animation(.easeInOut(duration: 0.6), value: ui.faded)
             if ui.search { SearchOverlay() }
         }
         .background {
-            Button("") { ui.open() }.keyboardShortcut("f", modifiers: .command).hidden()
+            Button("") { Act.run("search.open") }.keyboardShortcut("f", modifiers: .command).hidden()
         }
-        .onContinuousHover { _ in lastMove = Date(); faded = false }
-        .onChange(of: vj.handAt) { _, _ in lastMove = Date(); faded = false }      // a turn on the E16 shows the on-screen E16
-        .onChange(of: lk.lastAt) { _, _ in lastMove = Date(); faded = false }      // v11: and a touch on the Launchkey
-        .onReceive(fadeTimer) { _ in if !faded, Date().timeIntervalSince(lastMove) > 4 { faded = true } }
+        .onContinuousHover { _ in lastMove = Date(); ui.faded = false }
+        .onChange(of: vj.handAt) { _, _ in lastMove = Date(); ui.faded = false }      // a turn on the E16 shows the on-screen E16
+        .onChange(of: lk.lastAt) { _, _ in lastMove = Date(); ui.faded = false }      // v11: and a touch on the Launchkey
+        .onChange(of: ui.wake) { _, _ in lastMove = Date(); ui.faded = false }        // v16: a window shot through the door
+        .onReceive(fadeTimer) { _ in if !ui.faded, Date().timeIntervalSince(lastMove) > 4 { ui.faded = true } }
         .preferredColorScheme(.dark)
     }
 }
@@ -115,11 +115,11 @@ struct TopBar: View {
             Text("VJ MANTRA").font(.system(size: 15, weight: .heavy)).tracking(1).foregroundStyle(sk.ink)
             Text("v\(VERSION)").font(.system(size: 11, weight: .semibold)).foregroundStyle(sk.dim)
             Divider().frame(height: 22)
-            Button { Stage.shared.preset("prev") } label: { Image(systemName: "chevron.left") }.buttonStyle(.plain)
+            Button { Act.run("preset.prev") } label: { Image(systemName: "chevron.left") }.buttonStyle(.plain)
             PresetMenu()
-            Button { UIState.shared.open() } label: { Image(systemName: "magnifyingglass") }.buttonStyle(.plain)
+            Button { Act.run("search.open") } label: { Image(systemName: "magnifyingglass") }.buttonStyle(.plain)
                 .help("Search the visualizations (⌘F)")
-            Button { Stage.shared.preset("next") } label: { Image(systemName: "chevron.right") }.buttonStyle(.plain)
+            Button { Act.run("preset.next") } label: { Image(systemName: "chevron.right") }.buttonStyle(.plain)
             HistoryArrows()
             Divider().frame(height: 22)
             Menu {
@@ -142,7 +142,7 @@ struct TopBar: View {
             Spacer()
             if !audio.problem.isEmpty { Text(audio.problem).font(.system(size: 11)).foregroundStyle(sk.hot).lineLimit(1) }
             Text(String(format: "%.0f fps", stage.fps)).font(.system(size: 11).monospacedDigit()).foregroundStyle(sk.dim)
-            Button { Stage.shared.setLive(!stage.live) } label: {
+            Button { Act.run("live") } label: {
                 Text("LIVE").font(.system(size: 12, weight: .heavy)).frame(width: 52, height: 22)
                     .background(stage.live ? Color(red: 0.2, green: 0.82, blue: 0.48) : Color.clear, in: RoundedRectangle(cornerRadius: 4))
                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(stage.live ? Color.clear : Color.white, lineWidth: 1))
@@ -282,6 +282,13 @@ final class UIState: ObservableObject {
     @Published var selected: Int?
     /// VJ3 (Marko 19:05): All / Favourites / History (Browser.swift), the same in the search and the dropdown
     @Published var filter: BrowseFilter = .all
+    /// v16 (debug layer): the recorder and layers screens open (were the buttons' own @State: now the door opens them too)
+    @Published var recOpen = false
+    @Published var layersOpen = false
+    /// v16: a window shot is being drawn (the black under the stage see-through); wake = show the faded controls; faded = they rest
+    @Published var shotClear = false
+    @Published var wake = Date.distantPast
+    @Published var faded = false
     var shown: [(offset: Int, element: String)] {
         let names = Library.shared.list(filter)
         let words = query.lowercased().split(separator: " ").map(String.init)

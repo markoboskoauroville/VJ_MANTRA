@@ -161,6 +161,7 @@ final class Launchkey: ObservableObject {
     /// the same path for the hardware, the virtual test source, the API (POST /launchkey) and the on-screen Launchkey
     func message(_ b: [UInt8], port: Int, source: String) {
         guard b.count >= 3 else { return }
+        Launchkey.heardTotal += 1
         Launchkey.heard.append((CACurrentMediaTime(), "p\(port) " + b.map { String(format: "%02X", $0) }.joined(separator: " ")))
         if Launchkey.heard.count > 200 { Launchkey.heard.removeFirst(Launchkey.heard.count - 200) }
         let kind = Int(b[0]) & 0xF0, d1 = Int(b[1]), d2 = Int(b[2])
@@ -173,6 +174,29 @@ final class Launchkey: ObservableObject {
         refreshLights()
     }
     /// the bytes of one control as the hardware sends them (the emulator and the API use these)
+    static var heardTotal = 0
+    /// v16 debug layer: the virtual Launchkey's two CoreMIDI sources on this keyboard's own input port (1 = keys, 2 = DAW)
+    func attachVirtual(keys: MIDIEndpointRef, daw: MIDIEndpointRef) {
+        MIDIPortConnectSource(input, keys, UnsafeMutableRawPointer(bitPattern: 1))
+        MIDIPortConnectSource(input, daw, UnsafeMutableRawPointer(bitPattern: 2))
+    }
+    func detachVirtual(keys: MIDIEndpointRef, daw: MIDIEndpointRef) { MIDIPortDisconnectSource(input, keys); MIDIPortDisconnectSource(input, daw) }
+    /// the bytes and the port (0 keys, 1 DAW) one control sends, as press() builds them
+    static func bytes(_ control: String, value: Int) -> ([UInt8], Int)? {
+        let parts = control.split(separator: " ").map(String.init), v = UInt8(max(0, min(127, value)))
+        guard parts.count == 2, let n = Int(parts[1]) else {
+            if control == "shift" { return ([0xB0, 63, v], 1) }
+            if control == "mod" { return ([0xB0, 1, v], 0) }
+            if control == "pitch" { let p = max(0, min(16383, value)); return ([0xE0, UInt8(p & 0x7F), UInt8(p >> 7)], 0) }
+            return nil
+        }
+        switch parts[0] {
+        case "knob": return ([0xBF, UInt8(84 + n), v], 1)
+        case "pad": return ([0x90, UInt8(n <= 8 ? 95 + n : 111 + n - 8), UInt8(truncatingIfNeeded: value)], 1)
+        case "key": return ([value > 0 ? 0x90 : 0x80, UInt8(n), v], 0)
+        default: return nil
+        }
+    }
     func press(_ control: String, value: Int = 127, source: String = "novation-screen") {
         let parts = control.split(separator: " ").map(String.init)
         guard parts.count == 2, let n = Int(parts[1]) else {

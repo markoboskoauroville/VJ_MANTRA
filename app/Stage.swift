@@ -6,6 +6,7 @@
 // Driven from Swift, not requestAnimationFrame, so it keeps running behind other windows (occlusion detection switched off).
 import AppKit
 import WebKit
+import QuartzCore
 import SwiftUI
 
 final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
@@ -76,9 +77,42 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
+    // v16 DEBUG LAYER: frame timings (GET /debug/timing) and the stage's picture for /debug/shot
+    private var tickMs: [Double] = []
+    private var skippedAt: [Double] = []
+    private(set) var ticks = 0, skipped = 0
+    private var shotWaiters: [(NSImage?) -> Void] = []
+    /// the next frame the page draws, copied right after it is drawn (the canvas keeps no picture after the task)
+    func requestShot(_ done: @escaping (NSImage?) -> Void) {
+        shotWaiters.append(done)
+        if shotWaiters.count == 1 { run("vj.shotNext = 'image/png'") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in      // no frame in 2 s: answer without one
+            guard let self, !self.shotWaiters.isEmpty else { return }
+            let w = self.shotWaiters; self.shotWaiters = []; w.forEach { $0(nil) }
+        }
+    }
+    private func gotShot(_ url: String) {
+        guard let i = url.range(of: "base64,"), let d = Data(base64Encoded: String(url[i.upperBound...])) else { return }
+        let img = NSImage(data: d)
+        let w = shotWaiters; shotWaiters = []; w.forEach { $0(img) }
+    }
+    var timing: [String: Any] {
+        let s = tickMs.sorted(), now = CACurrentMediaTime()
+        let p95 = s.isEmpty ? 0 : s[min(s.count - 1, Int(Double(s.count) * 0.95))]
+        return ["fps": fps, "tick_hz": tickHz, "ticks": ticks, "skipped": skipped, "skipped_10s": skippedAt.filter { now - $0 < 10 }.count,
+                "tick_ms_mean": s.isEmpty ? 0 : s.reduce(0, +) / Double(s.count), "tick_ms_p95": p95, "tick_ms_max": s.last ?? 0,
+                "note": "tick = Swift asks the page for one frame until the page answers (render + readback); skipped = a tick that found the last frame still running"]
+    }
     private func tick() {
-        guard ready, !inflight else { return }
+        guard ready else { return }
+        if inflight {
+            skipped += 1; let now = CACurrentMediaTime(); skippedAt.append(now)
+            if skippedAt.count > 600 { skippedAt.removeFirst(skippedAt.count - 600) }
+            return
+        }
         inflight = true
+        ticks += 1
+        let t0 = CACurrentMediaTime()
         n += 1
         var l = "", r = "", cap = -1, rf = -1.0, el = -1.0
         if let g = Gang.shared.stageTick() {                             // v15 GANG: one drawing per source frame, the source's sound
@@ -92,6 +126,8 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
         web.evaluateJavaScript("vj.tick('\(l)','\(r)',\(cap),\(rf),\(el))") { [weak self] res, _ in
             guard let s = self else { return }
             s.inflight = false
+            s.tickMs.append((CACurrentMediaTime() - t0) * 1000); if s.tickMs.count > 300 { s.tickMs.removeFirst(s.tickMs.count - 300) }
+            if let str = res as? String, str.contains("\"shot\":\"data:"), let j = Stage.obj(str), let u = j["shot"] as? String { s.gotShot(u) }
             s.cnt += 1
             let dt = Date().timeIntervalSince(s.cntAt)
             if dt >= 1 { s.fps = Double(s.cnt) / dt; s.cnt = 0; s.cntAt = Date() }
@@ -120,7 +156,8 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
         let asked = Recorder.shared.now                                  // VJ4: the sound clock when it was asked
         let gf = Gang.shared.nextFrame                                   // v15: the source frame it is first drawn in
         js("vj.preset(\(arg), \(blend))") { [weak self] s in
-            guard let j = Stage.obj(s) else { return }
+            guard let j = Stage.obj(s) else { vlog("error", "preset \(x): no answer from the page"); return }
+            if let e = j["error"] as? String { vlog("error", "preset \(x): \(e)") }
             self?.readPreset(j)
             Recorder.shared.log("preset", ["name": VJ.shared.preset, "blend": blend], at: asked, gangFrame: gf)
             for p in VJ.shared.hooked { self?.override(p, Stage.currentOverride(p)) }
@@ -131,6 +168,7 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
         let vj = VJ.shared
         guard let name = j["name"] as? String else { return }
         vj.preset = name
+        vlog("preset", "\(name) (\(((j["ix"] as? NSNumber)?.intValue ?? 0) + 1) of \((j["count"] as? NSNumber)?.intValue ?? 0))")
         vj.presetIx = (j["ix"] as? NSNumber)?.intValue ?? 0
         vj.presetCount = (j["count"] as? NSNumber)?.intValue ?? 0
         UserDefaults.standard.set(name, forKey: "preset")

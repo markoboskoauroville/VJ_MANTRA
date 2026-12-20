@@ -135,7 +135,7 @@ final class Audio: ObservableObject {
         }
     }
     private let audioQ = DispatchQueue(label: "vj.audio", qos: .userInitiated)
-    private func say(_ m: String) { DispatchQueue.main.async { self.problem = m } }
+    private func say(_ m: String) { if !m.isEmpty { vlog("sound", m) }; DispatchQueue.main.async { self.problem = m } }
     private func stopIn() {
         if let e = inEngine { e.inputNode.removeTap(onBus: 0); e.stop() }
         inEngine = nil

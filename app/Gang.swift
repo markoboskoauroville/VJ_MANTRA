@@ -400,7 +400,7 @@ private let gangGreen = Color(red: 0x33 / 255.0, green: 0xD1 / 255.0, blue: 0x7A
 struct GangButton: View {
     @ObservedObject var g = Gang.shared
     var body: some View {
-        Button { g.screen.toggle() } label: {
+        Button { Act.run("gang.screen") } label: {
             Text("GANG").font(.system(size: 12, weight: .heavy)).frame(width: 52, height: 22)
                 .background(g.screen ? gangGreen : Color.clear, in: RoundedRectangle(cornerRadius: 4))
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(g.screen ? Color.clear : Color.white, lineWidth: 1))
@@ -455,27 +455,27 @@ struct GangScreen: View {
                 small("OPEN…", busy) { g.openPanel() }
                 small("◀︎◀︎", busy || g.url == nil) { g.pause(); g.seek(g.inF) }
                 small("◀︎ 1", busy || g.url == nil) { g.step(-1) }
-                Button { g.togglePlay() } label: {
+                Button { Act.run("gang.play") } label: {
                     Text(g.playing ? "PAUSE" : "PLAY").font(.system(size: 13, weight: .heavy)).frame(width: 70, height: 28)
                         .background(g.playing ? gangGreen : Color.white, in: RoundedRectangle(cornerRadius: 5)).foregroundStyle(Color.black)
                 }.buttonStyle(.plain).disabled(g.url == nil)
                 small("1 ▶︎", busy || g.url == nil) { g.step(1) }
                 Divider().frame(height: 22)
-                small("MARK IN", busy || g.url == nil) { g.markIn() }
-                small("MARK OUT", busy || g.url == nil) { g.markOut() }
-                small("CLEAR", busy || g.url == nil) { g.clearMarks() }
+                small("MARK IN", busy || g.url == nil) { Act.run("gang.mark_in") }
+                small("MARK OUT", busy || g.url == nil) { Act.run("gang.mark_out") }
+                small("CLEAR", busy || g.url == nil) { Act.run("gang.clear_marks") }
                 VStack(alignment: .leading, spacing: 1) {
                     Text("IN \(g.tcText(g.inF))   OUT \(g.tcText(g.outF))").font(.system(size: 11, weight: .semibold).monospacedDigit())
                     Text("\(g.outF - g.inF) frames at \(g.fpsText) fps\(g.hasTC ? "" : " · no time code in the source: 00:00:00:00")")
                         .font(.system(size: 10).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
                 }.foregroundStyle(.white)
                 Spacer()
-                Button { g.ganged.toggle() } label: {
+                Button { Act.run("gang.ganged") } label: {
                     Text("GANG").font(.system(size: 14, weight: .heavy)).frame(width: 74, height: 30)
                         .background(g.ganged ? gangGreen : Color.white, in: RoundedRectangle(cornerRadius: 6)).foregroundStyle(Color.black)
                 }.buttonStyle(.plain).disabled(busy || g.url == nil)
                     .help("GANG: the visualization hears the source's own sound and is drawn once per source frame; REC records on the source's frames")
-                Button { err = rec.toggle() ?? "" } label: {
+                Button { err = Act.run("rec.toggle") as? String ?? "" } label: {
                     Text(rec.recording ? (rec.finishing ? "SAVING" : "STOP") : "REC").font(.system(size: 14, weight: .heavy)).frame(width: 74, height: 30)
                         .background(rec.recording ? Color(red: 1, green: 0.23, blue: 0.19) : Color.white, in: RoundedRectangle(cornerRadius: 6))
                         .foregroundStyle(rec.recording ? Color.white : Color.black)
@@ -495,7 +495,7 @@ struct GangScreen: View {
                 }
                 Spacer()
                 if !clean.line.isEmpty { Text(clean.line).font(.system(size: 11).monospacedDigit()).foregroundStyle(clean.failed ? Color.orange : Color.white.opacity(0.85)).lineLimit(2) }
-                Button { err = clean.toggle(rec.lastTake) ?? "" } label: {
+                Button { err = Act.run("clean.toggle") as? String ?? "" } label: {
                     Text(clean.running ? "STOP RENDER" : "RENDER CLEAN TAKE").font(.system(size: 12, weight: .heavy)).padding(.horizontal, 12).frame(height: 28)
                         .background(clean.running ? gangGreen : Color.white, in: RoundedRectangle(cornerRadius: 5)).foregroundStyle(Color.black)
                 }.buttonStyle(.plain).disabled(busy || rec.lastTake.isEmpty)

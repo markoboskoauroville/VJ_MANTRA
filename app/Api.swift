@@ -5,6 +5,7 @@
 import Foundation
 import AppKit
 import Network
+import QuartzCore
 
 final class Api {
     static let shared = Api()
@@ -42,11 +43,28 @@ final class Api {
             var buf = have
             if let d = data { buf.append(d) }
             if let r = self.parse(buf) {
+                // v16 DEBUG LAYER: the door never hangs with the main thread. /debug/health and /debug/log answer here; every other
+                // route waits for the main thread at most Debug.patience seconds, then says how long the main thread has been busy
+                let t0 = CACurrentMediaTime()
+                if let quick = Debug.shared.offMain(r) { self.send(c, quick); return }
+                let box = ReplyBox(), sem = DispatchSemaphore(value: 0)
                 DispatchQueue.main.async {
-                    let (code, body) = self.route(r)
-                    let head = "HTTP/1.1 \(code) \(code == 200 ? "OK" : "Error")\r\nContent-Type: application/json\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
-                    var out = Data(head.utf8); out.append(body)
-                    c.send(content: out, completion: .contentProcessed { _ in c.cancel() })
+                    if r.path == "/debug" || r.path.hasPrefix("/debug/") { Debug.shared.route(r) { box.set($0); sem.signal() } }
+                    else { let (code, body) = self.route(r); box.set(Debug.Reply(code: code, body: body)); sem.signal() }
+                }
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let limit = Debug.patience(r)
+                    var rep: Debug.Reply
+                    if sem.wait(timeout: .now() + limit) == .timedOut {
+                        let busy = Heart.age
+                        rep = Debug.json(["ok": false, "route": "\(r.method) \(r.path)", "main_busy_s": (busy * 100).rounded() / 100,
+                                          "error": busy > 1 ? "main thread busy \(Int(busy.rounded())) s" : "no answer in \(Int(limit)) s"], 503)
+                        DebugLog.shared.add("hang", "\(r.method) \(r.path): \(busy > 1 ? "main thread busy \(Int(busy.rounded())) s" : "no answer in \(Int(limit)) s")", place: "Api.swift:door")
+                    } else { rep = box.get() ?? Debug.json(["ok": false], 500) }
+                    if !(r.method == "GET" && (r.path == "/state" || r.path == "/debug/state" || r.path == "/launchkey" || r.path == "/record" || r.path == "/gang/clean")) {
+                        DebugLog.shared.add("api", "\(r.method) \(r.path) \(rep.code) \(Int((CACurrentMediaTime() - t0) * 1000)) ms", place: "Api.swift:door")
+                    }
+                    self.send(c, rep)
                 }
             } else if err != nil || done || buf.count > (8 << 20) { c.cancel() }
             else { self.read(c, buf) }
@@ -54,6 +72,15 @@ final class Api {
     }
 
     struct Req { var method: String; var path: String; var query: [String: String]; var body: [String: Any] }
+    final class ReplyBox { private let l = NSLock(); private var r: Debug.Reply?
+        func set(_ x: Debug.Reply) { l.lock(); r = x; l.unlock() }; func get() -> Debug.Reply? { l.lock(); defer { l.unlock() }; return r } }
+    private func send(_ c: NWConnection, _ r: Debug.Reply) {
+        let head = "HTTP/1.1 \(r.code) \(r.code == 200 ? "OK" : "Error")\r\nContent-Type: \(r.type)\r\nContent-Length: \(r.body.count)\r\nConnection: close\r\n\r\n"
+        var out = Data(head.utf8); out.append(r.body)
+        c.send(content: out, completion: .contentProcessed { _ in c.cancel() })
+    }
+    /// v16: the whole GET /state for GET /debug/state (Debug.swift adds the rest)
+    func stateForDebug() -> [String: Any] { state() }
 
     private func parse(_ d: Data) -> Req? {
         guard let split = d.range(of: Data("\r\n\r\n".utf8)) else { return nil }
@@ -104,7 +131,7 @@ final class Api {
         let vj = VJ.shared
         switch (r.method, r.path) {
         case ("GET", "/"):
-            return json(["ok": true, "app": APP_NAME, "version": VERSION, "routes": [
+            return json(["ok": true, "app": APP_NAME, "version": VERSION, "debug": "GET /debug lists the debugging layer (v16)", "routes": [
                 "GET /state": "engine, page, every knob of the page (value, on, offset, ring), preset, audio, E16, recording",
                 "GET /params": "the 15 fixed knobs (VJ3): id, OLED label, screen word, hover help, needs, kind, range (e16_pages.json 'fixed')",
                 "GET /presets": "every preset name",

@@ -215,9 +215,9 @@ final class Layers: NSObject, ObservableObject, WKScriptMessageHandler {
 // MARK: the LAYERS button and its panel
 struct LayersButton: View {
     @ObservedObject var L = Layers.shared
-    @State private var open = false
+    @ObservedObject var ui = UIState.shared
     var body: some View {
-        Button { open.toggle() } label: {
+        Button { Act.run("layers.panel") } label: {
             Text("LAYERS").font(.system(size: 12, weight: .heavy)).frame(width: 66, height: 22)
                 .background(L.anyOn ? Color(red: 0.2, green: 0.82, blue: 0.48) : Color.clear, in: RoundedRectangle(cornerRadius: 4))
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(L.anyOn ? Color.clear : Color.white, lineWidth: 1))
@@ -225,7 +225,7 @@ struct LayersButton: View {
         }
         .buttonStyle(.plain)
         .help("A picture, a pattern or text in the picture. Load here, or drop the file onto the stage.")
-        .popover(isPresented: $open, arrowEdge: .bottom) { LayersPanel().frame(width: 380) }
+        .popover(isPresented: $ui.layersOpen, arrowEdge: .bottom) { LayersPanel().frame(width: 380) }
     }
 }
 

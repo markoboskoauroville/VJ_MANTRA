@@ -7,7 +7,7 @@
 import SwiftUI
 import AppKit
 
-let VERSION = 15
+let VERSION = 16
 let APP_NAME = "VJ Mantra"
 
 @main
@@ -24,6 +24,8 @@ struct VJMantraApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
+        Heart.start()                                             // v16 debug layer: the heartbeat the door reads (Debug.swift)
+        vlog("start", "\(APP_NAME) v\(VERSION) build \(Debug.build) pid \(ProcessInfo.processInfo.processIdentifier)")
         E16Theme.accent = { SkinStore.shared.skin.accent }
         E16Theme.dim = { SkinStore.shared.skin.dim }
         E16Hub.shared.start(app: APP_NAME)
@@ -43,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
     func applicationWillTerminate(_ n: Notification) {
+        vlog("quit", "\(APP_NAME) quits")
         Stage.shared.setLive(false)
         E16Link.shared.stop()
         Launchkey.shared.stop()                                   // back to standalone (9F 0C 00), as Shruti Box leaves it

@@ -78,7 +78,7 @@ final class E16Link: ObservableObject {
         }
     }
     static func logSent(_ t: Double, _ what: String, _ n: Int) {
-        sentLog.append((t, what, n)); if sentLog.count > 80 { sentLog.removeFirst(sentLog.count - 80) }
+        sentTotal += 1; sentLog.append((t, what, n)); if sentLog.count > 80 { sentLog.removeFirst(sentLog.count - 80) }
     }
     private func send(_ p: E16Port, _ what: String, _ bytes: [UInt8]) {
         sendQ.async { p.send(bytes) }
@@ -153,14 +153,18 @@ final class E16Link: ObservableObject {
 
     /// POST /e16 {turn|push}: the same path as the hardware (tests without a hand)
     func inject(_ b: [UInt8]) { heard(b, at: CACurrentMediaTime(), test: true) }
-    private func heard(_ b: [UInt8], at t: Double, test: Bool = false) {
+    /// v16 debug layer: a message from the virtual E16 (a CoreMIDI source, Debug.swift Virtual), the hardware's own path after CoreMIDI
+    func virtualHeard(_ b: [UInt8]) { heard(b, at: CACurrentMediaTime(), test: true, source: "e16") }
+    static var heardTotal = 0, sentTotal = 0
+    private func heard(_ b: [UInt8], at t: Double, test: Bool = false, source: String? = nil) {
+        E16Link.heardTotal += 1
         E16Link.rawLog.append((t, b)); if E16Link.rawLog.count > 400 { E16Link.rawLog.removeFirst(E16Link.rawLog.count - 400) }
         guard yieldedTo == nil || test, b.count >= 3 else { return }
         let kind = b[0] & 0xF0
         if kind == 0xB0, (1...16).contains(Int(b[1])) {
-            VJ.shared.turn(knob: Int(b[1]) - 1, steps: E16Message.step(b[2]), source: test ? "api-e16" : "e16")
+            VJ.shared.turn(knob: Int(b[1]) - 1, steps: E16Message.step(b[2]), source: source ?? (test ? "api-e16" : "e16"))
         } else if kind == 0x90, b[2] > 0, (0...15).contains(Int(b[1])) {
-            VJ.shared.push(knob: Int(b[1]), source: test ? "api-e16" : "e16")
+            VJ.shared.push(knob: Int(b[1]), source: source ?? (test ? "api-e16" : "e16"))
         }
     }
 

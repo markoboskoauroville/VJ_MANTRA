@@ -301,9 +301,9 @@ private let onGreen = Color(red: 0x33 / 255.0, green: 0xD1 / 255.0, blue: 0x7A /
 
 struct RecButton: View {
     @ObservedObject var rec = VideoRec.shared
-    @State private var open = false
+    @ObservedObject var ui = UIState.shared
     var body: some View {
-        Button { open.toggle() } label: {
+        Button { Act.run("rec.panel") } label: {
             Text(rec.recording ? String(format: "REC %d:%02d", Int(rec.seconds) / 60, Int(rec.seconds) % 60) : "REC")
                 .font(.system(size: 12, weight: .heavy).monospacedDigit()).frame(width: 74, height: 22)
                 .background(rec.recording ? onGreen : Color.clear, in: RoundedRectangle(cornerRadius: 4))
@@ -312,7 +312,7 @@ struct RecButton: View {
         }
         .buttonStyle(.plain)
         .help("The recorder: choose the layers, the resolution and the frame rate, then REC. Only the picture is recorded, never the controls.")
-        .popover(isPresented: $open, arrowEdge: .bottom) { RecorderPanel().frame(width: 420) }
+        .popover(isPresented: $ui.recOpen, arrowEdge: .bottom) { RecorderPanel().frame(width: 420) }
     }
 }
 
@@ -369,7 +369,7 @@ struct RecorderPanel: View {
             }
             HStack(spacing: 12) {
                 Button {
-                    err = rec.toggle() ?? ""
+                    err = Act.run("rec.toggle") as? String ?? ""
                 } label: {
                     Text(rec.recording ? (rec.finishing ? "SAVING" : "STOP") : "REC")
                         .font(.system(size: 15, weight: .heavy)).frame(width: 96, height: 34)
