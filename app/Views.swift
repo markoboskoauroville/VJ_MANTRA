@@ -41,7 +41,9 @@ struct MainView: View {
         ZStack {
             Color.black
             VStack(spacing: 0) {
-                TopBar().padding(.horizontal, 8).padding(.vertical, 6)
+                // one row high, never wider than the window: narrower windows scroll it sideways (it becomes a dock in step 3)
+                ScrollView(.horizontal) { TopBar().padding(.horizontal, 8).fixedSize() }
+                    .scrollIndicators(.never).frame(height: 50).frame(maxWidth: .infinity, alignment: .leading)
                 DockArea().padding(.horizontal, 6).padding(.bottom, 6)
             }
             .opacity(ui.search ? 0 : 1)
