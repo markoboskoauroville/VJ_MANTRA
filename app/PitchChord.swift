@@ -68,6 +68,9 @@ final class PitchChord {
     private var shown = (root: -1, q: -1, bass: -1)
     private var cand = (root: -1, q: -1, bass: -1)
     private var candRuns = 0
+    private var sinceChange = 0
+    /// STEADY (default): hold a name 0.6 s, change only when the new one wins clearly; false = FAST
+    var steady = true
     private var silentRuns = 0
     /// analyses a second (to turn seconds into smoothing factors)
     var perSecond: Double = 20
@@ -98,7 +101,6 @@ final class PitchChord {
         let decay = exp(-1 / (perSecond * 25))                                 // the key: about 25 s
         let tot = c.reduce(0, +)
         if tot > 0 { for i in 0..<12 { keySum[i] = keySum[i] * (live ? decay : 1) + c[i] * c[i] / tot } }
-        // the bass: the lowest strong peak under 400 Hz
         // the bass (v17 after the song test: the lowest peak alone read kick drums as F): the pitch classes of the peaks under
         // 250 Hz, smoothed like the chroma; a class holding over 40 % of that low energy is the bass
         var low = [Double](repeating: 0, count: 12)
@@ -115,10 +117,16 @@ final class PitchChord {
         // same notes, two names: the one whose root is the bass
         if bass >= 0, best.1.root != bass, let alt = scored.prefix(6).first(where: { $0.1.root == bass && best.0 - $0.0 < 0.01 }) { best = alt }
         let pick = (root: best.1.root, q: best.1.q, bass: -1)
-        if !live || shown.root < 0 { shown = pick; candRuns = 0 }
-        else if pick != shown {
+        // v19 STEADY (strategy, after the song strip): a name stays at least 0.6 s, and a new one must win CLEARLY (its score over the
+        // shown one's by `margin`) for 0.6 s in a row. FAST = the v17 way: four analyses (0.2 s), no margin.
+        sinceChange += 1
+        let need = steady ? Int((perSecond * 0.6).rounded()) : 4
+        let oldScore = scored.first { $0.1.root == shown.root && $0.1.q == shown.q }?.0 ?? 0
+        let clear = !steady || best.0 - oldScore >= 0.03
+        if !live || shown.root < 0 { shown = pick; candRuns = 0; sinceChange = 0 }
+        else if pick != shown && clear {
             if pick == cand { candRuns += 1 } else { cand = pick; candRuns = 1 }
-            if candRuns >= 4 { shown = pick; candRuns = 0 }
+            if candRuns >= need && sinceChange >= need { shown = pick; candRuns = 0; sinceChange = 0 }
         } else { candRuns = 0 }
         let shownScore = scored.first { $0.1.root == shown.root && $0.1.q == shown.q }?.0 ?? best.0
         now.confidence = max(0, min(1, (shownScore - 0.6) / 0.4))

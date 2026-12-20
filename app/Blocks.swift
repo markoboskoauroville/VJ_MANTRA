@@ -124,6 +124,11 @@ struct NowPlayingPanel: View {
                         .foregroundStyle(ear.on ? Color.black : Color.white)
                 }
                 .buttonStyle(.plain).help("The ear on (green) or off (white)")
+                Button { ear.steady.toggle() } label: {
+                    Text(ear.steady ? "STEADY" : "FAST").font(.system(size: 10, weight: .heavy)).frame(width: 58, height: 20)
+                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.white, lineWidth: 1)).foregroundStyle(.white)
+                }
+                .buttonStyle(.plain).help("STEADY: a chord name stays at least 0.6 s and changes only when the new chord wins clearly. FAST: changes after 0.2 s")
                 Text("A =").font(.system(size: 10)).foregroundStyle(.white.opacity(0.6))
                 Stepper(value: $ear.aRef, in: 400...480, step: 1) {
                     Text("\(Int(ear.aRef)) Hz").font(.system(size: 11).monospacedDigit()).foregroundStyle(.white)

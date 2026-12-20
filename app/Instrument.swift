@@ -46,7 +46,8 @@ final class Instrument: ObservableObject {
         didSet { UserDefaults.standard.set(volume, forKey: "inst.volume"); engine?.mainMixerNode.outputVolume = Float(output == "none" ? 0 : volume) }
     }
     /// output device uid; "" = the Mac's current output (read at start), "none" = silent (for tests: the sound still feeds and records)
-    @Published private(set) var output: String = UserDefaults.standard.string(forKey: "inst.output") ?? ""
+    /// v19 (strategy): silent is never where it starts: a saved 'none' (a test) comes back as the Mac's output, so he hears himself at once
+    @Published private(set) var output: String = { let o = UserDefaults.standard.string(forKey: "inst.output") ?? ""; return o == "none" ? "" : o }()
     @Published var bufferFrames: Int = UserDefaults.standard.object(forKey: "inst.buffer") as? Int ?? 128
 
     private var engine: AVAudioEngine?

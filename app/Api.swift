@@ -52,7 +52,7 @@ final class Api {
                         let b = r.body
                         guard let path = b["path"] as? String else { self.send(c, Debug.json(["ok": false, "error": "path?"], 400)); return }
                         let j = Ear.analyse(path: path, seconds: b["seconds"] as? Double ?? 60, every: b["every"] as? Double ?? 0.05,
-                                            aRef: b["a_ref"] as? Double ?? 440)
+                                            aRef: b["a_ref"] as? Double ?? 440, steady: b["steady"] as? Bool ?? true)
                         self.send(c, Debug.json(j, (j["ok"] as? Bool ?? false) ? 200 : 400))
                     }
                     return
@@ -174,8 +174,8 @@ final class Api {
                 "GET /launchkey": "v10: the Novation Launchkey: connected, name, shift, the last control, knobs, pads (light colours), the last messages",
                 "POST /launchkey": "{bytes: [0xB0, 85, 64], port?: 0 keys | 1 DAW} the same path as the hardware | {press: 'knob 3'|'pad 12'|'key 60'|'shift'|'mod', value?}",
                 "GET /pitch": "v17 THE EAR: what plays now: note (A4), hz, cents, confidence 0..1, chord (C, Am7, C/E, or the note), root, quality, notes [], bass, key (last ~25 s), mine (his instrument is in it), on, a_ref",
-                "POST /pitch": "{on?: bool, a_ref?: 400-480}",
-                "POST /pitch/analyze": "{path, seconds?: 60, every?: 0.05, a_ref?} a sound file through the same code as live: timeline, steady (the answer most shown in the second half), cents_median",
+                "POST /pitch": "{on?: bool, a_ref?: 400-480, steady?: bool (STEADY: a name held 0.6 s, a new one must win clearly; false = FAST)}",
+                "POST /pitch/analyze": "{path, seconds?: 60, every?: 0.05, a_ref?, steady?: true} a sound file through the same code as live: timeline, steady (the answer most shown in the second half), cents_median",
                 "GET /instrument": "v18 INSTRUMENT: list (AU instruments, Built-in piano first), current, latency_ms, buffer, keys_play, feeds, feed_amount, volume, output, sounding notes, level, window, record",
                 "POST /instrument": "{scan?, load?: name|id|index, keys_play?, feeds?, feed_amount?, volume?, output?: uid|''(the Mac's)|'none'(silent), buffer?: 64|128|256|512, window?: bool, on?: note|[notes], off?: note|[notes], velocity?, cc?: [n, v], panic?: true, record?: {path, seconds}}",
                 "GET /blocks": "v17 the native panels: order, folded, shown. POST /blocks {fold?: id, open?: id, move?: id, before?: id, shown?: bool}",

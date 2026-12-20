@@ -13,6 +13,10 @@ final class Ear: ObservableObject {
     @Published var aRef: Double = UserDefaults.standard.object(forKey: "ear.aref") as? Double ?? 440 {
         didSet { UserDefaults.standard.set(aRef, forKey: "ear.aref"); q.async { self.pc?.aRef = self.aRef } }
     }
+    /// v19: STEADY (true, default) / FAST chord names (PitchChord.steady)
+    @Published var steady: Bool = UserDefaults.standard.object(forKey: "ear.steady") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(steady, forKey: "ear.steady"); q.async { self.pc?.steady = self.steady } }
+    }
     private let cap = 16384
     private var ring = [Float](repeating: 0, count: 16384)
     private var w = 0
@@ -57,7 +61,7 @@ final class Ear: ObservableObject {
         let fresh = Date().timeIntervalSince(mineAt) < 0.5
         if fresh { for i in 0..<8192 { x[i] += mineRing[(mw - 8192 + i + cap) % cap] } }
         os_unfair_lock_unlock(&lock)
-        if pc == nil || pc!.rate != r { pc = PitchChord(rate: r); pc!.aRef = aRef }
+        if pc == nil || pc!.rate != r { pc = PitchChord(rate: r); pc!.aRef = aRef; pc!.steady = steady }
         let n = pc!.analyse(x)
         let m = fresh
         DispatchQueue.main.async {
@@ -67,16 +71,17 @@ final class Ear: ObservableObject {
         }
     }
 
-    var json: [String: Any] { var j = now.json; j["mine"] = mine; j["on"] = on; j["a_ref"] = aRef; return j }
+    var json: [String: Any] { var j = now.json; j["mine"] = mine; j["on"] = on; j["a_ref"] = aRef; j["steady"] = steady; return j }
     func route(_ b: [String: Any]) -> [String: Any] {
         if let v = b["on"] as? Bool { on = v }
         if let v = b["a_ref"] as? Double, (400...480).contains(v) { aRef = v }
+        if let v = b["steady"] as? Bool { steady = v }
         var j = json; j["ok"] = true; return j
     }
 
     /// a file through the same code as live: every 50 ms an analysis of the 8192 samples before it (smoothing and hysteresis on),
     /// the answers as a timeline, and the answer most often shown in the second half (the steady one)
-    static func analyse(path: String, seconds: Double = 60, every: Double = 0.05, aRef: Double = 440) -> [String: Any] {
+    static func analyse(path: String, seconds: Double = 60, every: Double = 0.05, aRef: Double = 440, steady: Bool = true) -> [String: Any] {
         guard let f = try? AVAudioFile(forReading: URL(fileURLWithPath: path)) else { return ["ok": false, "error": "cannot open \(path)"] }
         let fmt = f.processingFormat
         let frames = AVAudioFrameCount(min(Double(f.length), seconds * fmt.sampleRate))
@@ -86,7 +91,7 @@ final class Ear: ObservableObject {
         var mono = [Float](repeating: 0, count: n)
         for c in 0..<chans { for i in 0..<n { mono[i] += ch[c][i] / Float(chans) } }
         let pc = PitchChord(rate: fmt.sampleRate)
-        pc.aRef = aRef; pc.perSecond = 1 / every
+        pc.aRef = aRef; pc.perSecond = 1 / every; pc.steady = steady
         let step = Int(every * fmt.sampleRate)
         var line: [[String: Any]] = []
         var count: [String: Int] = [:]
@@ -101,9 +106,10 @@ final class Ear: ObservableObject {
             last = now
             pos += step
         }
-        let steady = count.max { $0.value < $1.value }?.key ?? ""
-        return ["ok": true, "path": path, "rate": fmt.sampleRate, "seconds": Double(n) / fmt.sampleRate, "steady": steady,
-                "steady_share": count.isEmpty ? 0 : Double(count[steady] ?? 0) / Double(count.values.reduce(0, +)),
+        let changes = zip(line.dropFirst(), line).filter { ($0.0["chord"] as? String) != ($0.1["chord"] as? String) }.count
+        let top = count.max { $0.value < $1.value }?.key ?? ""
+        return ["ok": true, "path": path, "rate": fmt.sampleRate, "seconds": Double(n) / fmt.sampleRate, "steady": top, "mode": steady ? "steady" : "fast", "changes": changes,
+                "steady_share": count.isEmpty ? 0 : Double(count[top] ?? 0) / Double(count.values.reduce(0, +)),
                 "cents_median": cents.isEmpty ? 0 : cents.sorted()[cents.count / 2], "last": last.json, "timeline": line]
     }
 }
