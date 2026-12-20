@@ -174,7 +174,7 @@ final class Audio: ObservableObject {
     }
     /// the input's thread: into the ring (for the output) and the scope (for the stage)
     private func take(_ l: UnsafePointer<Float>, _ r: UnsafePointer<Float>, _ n: Int) {
-        ring.write(l, r, n)
+        if !gangOut { ring.write(l, r, n) }              // v15: while the GANG source plays, the output plays the source's sound
         Recorder.shared.feed(l, r, n)                    // VJ4: the take's sound (raw, before the gain)
         os_unfair_lock_lock(&scopeLock)
         var p: Float = 0
@@ -182,6 +182,10 @@ final class Audio: ObservableObject {
         peak = max(peak * 0.9, p)
         os_unfair_lock_unlock(&scopeLock)
     }
+    /// v15 GANG: the source's own sound goes to the pass-through output instead of the input (the source's player has no sound
+    /// track: it never opens a CoreAudio output of its own, so a CoreAudio that does not answer cannot freeze it)
+    var gangOut = false { didSet { if gangOut != oldValue { ring.clear() } } }
+    func playOut(_ l: UnsafePointer<Float>, _ r: UnsafePointer<Float>, _ n: Int) { ring.write(l, r, n) }
     /// the last 1024 samples as butterchurn's time bytes (128 = silence), hex, oldest first
     func scopeHex() -> (String, String) {
         let g = Float(gain)

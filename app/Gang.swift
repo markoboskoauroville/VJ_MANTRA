@@ -108,7 +108,14 @@ final class Gang: ObservableObject {
                 if let t = try await rasset.loadTracks(withMediaType: .timecode).first, let tc = Gang.readTimecode(rasset, t) {
                     self.tcStart = tc; self.hasTC = true
                 }
-                self.player.replaceCurrentItem(with: AVPlayerItem(asset: asset))
+                // the monitor plays a PICTURE-ONLY copy of the source: an AVPlayer with a sound track opens a CoreAudio output, and
+                // with CoreAudio not answering (20.12.2026) that froze the app. The sound he hears: feedSound(), through VJ's own output.
+                let comp = AVMutableComposition()
+                if let ct = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) {
+                    try ct.insertTimeRange(range, of: v, at: range.start)
+                    ct.preferredTransform = try await v.load(.preferredTransform)
+                }
+                self.player.replaceCurrentItem(with: AVPlayerItem(asset: comp))
                 if let e = self.endObs { NotificationCenter.default.removeObserver(e) }
                 self.endObs = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: self.player.currentItem, queue: .main) { [weak self] _ in
                     self?.playing = false; self?.lastN = -1; VideoRec.shared.gangEnded(); self?.retick()
@@ -226,14 +233,14 @@ final class Gang: ObservableObject {
     func play() {
         guard url != nil else { return }
         if frame >= frameCount - 1 { seek(0) }
-        let out = Audio.shared.output
-        player.audioOutputDeviceUniqueID = out.isEmpty ? nil : out           // his chosen OUT, else the Mac's own
-        lastN = -1
+        lastN = -1; outPos = -1
+        Audio.shared.gangOut = true
         player.play(); playing = true
         retick()
     }
     func pause() {
         player.pause(); playing = false; lastN = -1
+        Audio.shared.gangOut = false
         retick()
     }
     func togglePlay() { if playing { if VideoRec.shared.recording { VideoRec.shared.stop() } else { pause() } } else { play() } }
@@ -247,9 +254,39 @@ final class Gang: ObservableObject {
     private func observe() {
         guard url != nil else { return }
         frame = frameNow()
+        feedSound()
         if playing && player.rate == 0 && player.currentItem?.status == .readyToPlay && frame >= frameCount - 1 {
             playing = false; lastN = -1; VideoRec.shared.gangEnded(); retick()
         }
+    }
+    /// the source's sound to VJ's pass-through output, at the player's clock, 60 ms ahead (the output's own delay), resampled to the
+    /// output's rate. Only what he hears: the visualization takes each frame's samples straight from `pcm` (scope).
+    private var outPos = -1
+    private func feedSound() {
+        guard playing, audioReady, !pcm.isEmpty else { return }
+        let t = player.currentTime()
+        guard t.isNumeric else { return }
+        let lead = rate * 6 / 100
+        let want = Int(t.seconds * Double(rate)) + lead
+        if outPos < 0 || abs(want - outPos) > rate / 2 { outPos = max(0, want - lead) }     // a start, a seek or a stall
+        guard want > outPos else { return }
+        let n = min(want - outPos, rate / 4)
+        let ratio = Double(rate) / max(1000, Audio.shared.rate)
+        let m = Int(Double(n) / ratio)
+        guard m > 0 else { return }
+        var L = [Float](repeating: 0, count: m), R = [Float](repeating: 0, count: m)
+        let total = pcm.count / 2
+        pcm.withUnsafeBufferPointer { p in
+            for i in 0..<m {
+                let x = Double(outPos) + Double(i) * ratio
+                let k = Int(x), fr = Float(x - Double(k))
+                guard k + 1 < total else { break }
+                L[i] = (Float(p[2 * k]) * (1 - fr) + Float(p[2 * k + 2]) * fr) / 32768
+                R[i] = (Float(p[2 * k + 1]) * (1 - fr) + Float(p[2 * k + 3]) * fr) / 32768
+            }
+        }
+        L.withUnsafeBufferPointer { a in R.withUnsafeBufferPointer { b in Audio.shared.playOut(a.baseAddress!, b.baseAddress!, m) } }
+        outPos += n
     }
     func markIn() { guard !VideoRec.shared.recording else { return }; inF = min(frame, max(0, outF - 1)) }
     func markOut() { guard !VideoRec.shared.recording else { return }; outF = max(frame + 1, inF + 1) }
