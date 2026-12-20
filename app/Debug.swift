@@ -130,6 +130,11 @@ enum Act {
         A(name: "history.back", args: "", control: "top bar history <") { _ in Library.shared.walk(-1) },
         A(name: "history.forward", args: "", control: "top bar history >") { _ in Library.shared.walk(1) },
         A(name: "favourite.toggle", args: "name?", control: "the heart") { b in Library.shared.toggleFavourite((b["name"] as? String) ?? VJ.shared.preset); return nil },
+        A(name: "ear.on", args: "on?", control: "NOW PLAYING LISTENING") { b in Ear.shared.on = Act.flag(b["on"], Ear.shared.on); return Ear.shared.on },
+        A(name: "blocks.fold", args: "id, on?", control: "a panel's chevron") { b in
+            guard let id = b["id"] as? String else { return "id?" }
+            Blocks.shared.fold(id, b["on"] as? Bool); return Blocks.shared.folded.contains(id) },
+        A(name: "blocks.shown", args: "on?", control: "the panels column") { b in Blocks.shared.shown = Act.flag(b["on"], Blocks.shared.shown); return Blocks.shared.shown },
         A(name: "live", args: "on?", control: "top bar LIVE") { b in Stage.shared.setLive(Act.flag(b["on"], Stage.shared.live)); return Stage.shared.live },
         A(name: "gang.screen", args: "on?", control: "top bar GANG") { b in Gang.shared.screen = Act.flag(b["on"], Gang.shared.screen); return Gang.shared.screen },
         A(name: "gang.play", args: "", control: "GANG screen play") { _ in Gang.shared.togglePlay(); return nil },
@@ -284,6 +289,7 @@ enum Panels {
         P(id: "layers", title: "Layers", width: 380) { AnyView(LayersPanel()) },
         P(id: "recorder", title: "Recorder", width: 420) { AnyView(RecorderPanel()) },
         P(id: "gang", title: "Gang source / record", width: 1440) { AnyView(GangScreen().frame(height: 700)) },
+        P(id: "nowplaying", title: "Now playing (v17)", width: nil) { AnyView(BlockColumn()) },
     ]
 }
 

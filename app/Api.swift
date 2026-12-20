@@ -47,6 +47,16 @@ final class Api {
                 // route waits for the main thread at most Debug.patience seconds, then says how long the main thread has been busy
                 let t0 = CACurrentMediaTime()
                 if let quick = Debug.shared.offMain(r) { self.send(c, quick); return }
+                if r.method == "POST" && r.path == "/pitch/analyze" {             // v17: a file through the ear, never on the main thread
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        let b = r.body
+                        guard let path = b["path"] as? String else { self.send(c, Debug.json(["ok": false, "error": "path?"], 400)); return }
+                        let j = Ear.analyse(path: path, seconds: b["seconds"] as? Double ?? 60, every: b["every"] as? Double ?? 0.05,
+                                            aRef: b["a_ref"] as? Double ?? 440)
+                        self.send(c, Debug.json(j, (j["ok"] as? Bool ?? false) ? 200 : 400))
+                    }
+                    return
+                }
                 let box = ReplyBox(), sem = DispatchSemaphore(value: 0)
                 DispatchQueue.main.async {
                     if r.path == "/debug" || r.path.hasPrefix("/debug/") { Debug.shared.route(r) { box.set($0); sem.signal() } }
@@ -123,6 +133,7 @@ final class Api {
         s["recording"] = VideoRec.shared.json; s["audio"] = Audio.shared.json
         s["layers"] = Layers.shared.json
         s["launchkey"] = ["connected": Launchkey.shared.connected, "name": Launchkey.shared.name]
+        s["pitch"] = Ear.shared.json; s["blocks"] = Blocks.shared.json
         s["e16"] = ["state": E16Link.shared.state, "connected": E16Link.shared.connected, "holder": E16Owner.holderName() ?? ""]
         return s
     }
@@ -161,9 +172,23 @@ final class Api {
                 "POST /transition": "{kind?: cut|blend|fade|swipe|slide|fadecolour|luma, len?, unit?: s|f, dir?: left|right|up|down, swipeIn?, luma?, softness?, invert?, white?}",
                 "GET /launchkey": "v10: the Novation Launchkey: connected, name, shift, the last control, knobs, pads (light colours), the last messages",
                 "POST /launchkey": "{bytes: [0xB0, 85, 64], port?: 0 keys | 1 DAW} the same path as the hardware | {press: 'knob 3'|'pad 12'|'key 60'|'shift'|'mod', value?}",
+                "GET /pitch": "v17 THE EAR: what plays now: note (A4), hz, cents, confidence 0..1, chord (C, Am7, C/E, or the note), root, quality, notes [], bass, key (last ~25 s), mine (his instrument is in it), on, a_ref",
+                "POST /pitch": "{on?: bool, a_ref?: 400-480}",
+                "POST /pitch/analyze": "{path, seconds?: 60, every?: 0.05, a_ref?} a sound file through the same code as live: timeline, steady (the answer most shown in the second half), cents_median",
+                "GET /blocks": "v17 the native panels: order, folded, shown. POST /blocks {fold?: id, open?: id, move?: id, before?: id, shown?: bool}",
                 "POST /take": "{on: true|false, name?} a take: take.wav + take.json (every knob move, preset change, gain, layer change on the sound clock) in /Volumes/EXT_1TB/VJ_MANTRA/takes/<stamp>; render it with tools/take_render.py. GET /record: the state",
             ]])
         case ("GET", "/state"): return json(state())
+        case ("GET", "/pitch"): var j = Ear.shared.json; j["ok"] = true; return json(j)
+        case ("POST", "/pitch"): return json(Ear.shared.route(r.body))
+        case ("GET", "/blocks"): var j = Blocks.shared.json; j["ok"] = true; return json(j)
+        case ("POST", "/blocks"):
+            let bl = Blocks.shared, b = r.body
+            if let id = b["fold"] as? String { bl.fold(id, true) }
+            if let id = b["open"] as? String { bl.fold(id, false) }
+            if let id = b["move"] as? String, let t = b["before"] as? String { bl.move(id, before: t) }
+            if let v = b["shown"] as? Bool { bl.shown = v }
+            var j = bl.json; j["ok"] = true; return json(j)
         case ("GET", "/params"): return json(["ok": true, "live_pages": VJ.livePages, "pages": vj.paramsJSON()])
         case ("GET", "/e16"): var j = E16Link.shared.json; j["ok"] = true; return json(j)
         case ("GET", "/presets"):

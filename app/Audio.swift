@@ -176,6 +176,7 @@ final class Audio: ObservableObject {
     private func take(_ l: UnsafePointer<Float>, _ r: UnsafePointer<Float>, _ n: Int) {
         if !gangOut { ring.write(l, r, n) }              // v15: while the GANG source plays, the output plays the source's sound
         Recorder.shared.feed(l, r, n)                    // VJ4: the take's sound (raw, before the gain)
+        Ear.shared.feed(l, r, n, rate: rate)             // v17: the ear (note, chord, key) hears what the visuals hear
         os_unfair_lock_lock(&scopeLock)
         var p: Float = 0
         for i in 0..<n { scopeL[scopeW] = l[i]; scopeR[scopeW] = r[i]; scopeW = (scopeW + 1) & 1023; p = max(p, abs(l[i]), abs(r[i])) }

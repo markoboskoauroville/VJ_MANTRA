@@ -14,6 +14,7 @@ struct MainView: View {
     @ObservedObject var ui = UIState.shared
     @ObservedObject var lk = Launchkey.shared
     @ObservedObject var gang = Gang.shared
+    @ObservedObject var bl = Blocks.shared
     @State private var lastMove = Date()
     private let fadeTimer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
@@ -54,6 +55,9 @@ struct MainView: View {
                 .padding(.horizontal, 12)
                 if lk.showFace {                                  // v11: the on-screen Launchkey at the top (LaunchkeyFace.swift)
                     HStack { LaunchkeyFace(); Spacer() }.padding(.horizontal, 12).padding(.top, 6)
+                }
+                if bl.shown {                                     // v17: the native panels (Blocks.swift): NOW PLAYING
+                    HStack { BlockColumn(); Spacer() }.padding(.horizontal, 12).padding(.top, 6)
                 }
                 Spacer()
                 HStack(alignment: .bottom) {

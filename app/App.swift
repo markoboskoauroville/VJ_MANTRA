@@ -7,7 +7,7 @@
 import SwiftUI
 import AppKit
 
-let VERSION = 16
+let VERSION = 17
 let APP_NAME = "VJ Mantra"
 
 @main
@@ -40,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Launchkey.shared.start()                                  // v10: the Novation Launchkey Mini MK4 25 (Launchkey.swift)
         E16Link.shared.start()
         KnobMouse.shared.start()                                  // the wheel over an on-screen knob turns it (Marko 18:50)
+        Ear.shared.start()                                        // v17: note, chord, key of what plays (Ear.swift, PitchChord.swift)
         DispatchQueue.main.async { Audio.shared.startSaved() }       // after the window: the sound may ask for the microphone
         Updater.checkAtStart()
     }

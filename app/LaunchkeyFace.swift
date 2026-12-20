@@ -17,6 +17,7 @@ struct LaunchkeyFace: View {
     @ObservedObject var layers = Layers.shared
     @ObservedObject var rec = VideoRec.shared
     @ObservedObject var lib = Library.shared
+    @ObservedObject var ear = Ear.shared
     @State private var tick = Date()
     private let t = Timer.publish(every: 0.2, on: .main, in: .common).autoconnect()
 
@@ -52,6 +53,13 @@ struct LaunchkeyFace: View {
                 }
             }
             keys
+            HStack(spacing: 6) {                                             // v17: what the two colours on the keys mean
+                RoundedRectangle(cornerRadius: 2).fill(lkGreen).frame(width: 12, height: 8)
+                Text("what plays" + (ear.now.chord.isEmpty ? "" : ": " + ear.now.chord)).font(.system(size: 9)).foregroundStyle(.white.opacity(0.7))
+                RoundedRectangle(cornerRadius: 2).fill(lkCopper).frame(width: 12, height: 8).padding(.leading, 8)
+                Text("your keys").font(.system(size: 9)).foregroundStyle(.white.opacity(0.7))
+                Spacer()
+            }
         }
         .padding(10)
         .frame(width: 700)                                   // 52 + 12 + 8 x 66 + 7 x 6 + padding: measured overflow at 640 (v11)
@@ -193,11 +201,29 @@ struct LaunchkeyFace: View {
         }
         .frame(width: 676, height: 54, alignment: .topLeading)
     }
+    /// v17: the keys the ear lights (C3 = 48 .. C5 = 72): one note on its own key (moved by octaves into the 25 keys), a chord's notes
+    /// in the octave from middle C (60-71), its bass in the octave under it when the bass is not the root
+    static func heard(_ now: PitchNow) -> Set<Int> {
+        var out: Set<Int> = []
+        if now.midi >= 0 {
+            var m = now.midi
+            while m < 48 { m += 12 }
+            while m > 72 { m -= 12 }
+            out.insert(m)
+        } else {
+            for pc in now.notes { out.insert(60 + pc) }
+            if now.bass >= 0, now.bass != now.root, !now.notes.isEmpty { out.insert(48 + now.bass) }
+        }
+        return out
+    }
     private func key(_ n: Int, favs: [String], white: Bool) -> some View {
         let i = n - 48, has = i < favs.count, down = lk.held.contains(n) || lit("key \(n)")
+        let heard = LaunchkeyFace.heard(ear.now).contains(n)
+        let fill = heard ? lkGreen : (down ? lkCopper : (white ? Color(white: 0.92) : Color(white: 0.12)))
         return ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 3).fill(down ? lkGreen : (white ? Color(white: 0.92) : Color(white: 0.12)))
-            Text(has ? "\(i + 1)" : "").font(.system(size: 9, weight: .bold)).foregroundStyle(white || down ? .black : .white).padding(.bottom, 3)
+            RoundedRectangle(cornerRadius: 3).fill(fill)
+            if heard && down { RoundedRectangle(cornerRadius: 3).stroke(lkCopper, lineWidth: 3) }     // both: he plays what is heard
+            Text(has ? "\(i + 1)" : "").font(.system(size: 9, weight: .bold)).foregroundStyle(white || down || heard ? .black : .white).padding(.bottom, 3)
         }
         .onTapGesture {
             lk.press("key \(n)", value: 100)
