@@ -69,6 +69,8 @@ final class PitchChord {
     private var cand = (root: -1, q: -1, bass: -1)
     private var candRuns = 0
     private var sinceChange = 0
+    private var lowRuns = 0
+    private var shownMidi = -1, midiCand = -1, midiRuns = 0
     /// STEADY (default): hold a name 0.6 s, change only when the new one wins clearly; false = FAST
     var steady = true
     private var silentRuns = 0
@@ -130,7 +132,10 @@ final class PitchChord {
         } else { candRuns = 0 }
         let shownScore = scored.first { $0.1.root == shown.root && $0.1.q == shown.q }?.0 ?? best.0
         now.confidence = max(0, min(1, (shownScore - 0.6) / 0.4))
-        if shownScore < 0.6 { (now.key, now.keyConfidence) = keyName(); return now }             // nothing that fits: no chord
+        // nothing that fits: no chord. STEADY: only after 0.6 s of not fitting (a dip must not blank the name: song 2 of the v19 test
+        // flipped C#m7 / nothing 140 times in 30 s)
+        lowRuns = shownScore < 0.6 ? lowRuns + 1 : 0
+        if shownScore < 0.6 && (!steady || !live || lowRuns >= need) { (now.key, now.keyConfidence) = keyName(); return now }
         let q = PitchChord.qualities[shown.q]
         now.root = shown.root; now.quality = q.0
         now.notes = q.1.map { (shown.root + $0) % 12 }
@@ -151,6 +156,18 @@ final class PitchChord {
                 let n = Int(p.midi.rounded())
                 now.midi = n; now.hz = p.hz; now.cents = Int(((p.midi - Double(n)) * 100).rounded())
                 now.note = PitchNow.name(n) + String(n / 12 - 1)
+            }
+            // STEADY: the octave held too (v19 test: on a full mix one B jumped B3 / B4 / B2 80 times in 30 s): a new octave of the
+            // same note shows only after 0.6 s; the cents stay live
+            if steady && live && now.midi >= 0 {
+                if shownMidi >= 0 && (shownMidi % 12) == (now.midi % 12) && shownMidi != now.midi {
+                    if now.midi == midiCand { midiRuns += 1 } else { midiCand = now.midi; midiRuns = 1 }
+                    if midiRuns >= need { shownMidi = now.midi; midiRuns = 0 }
+                } else { shownMidi = now.midi; midiRuns = 0 }
+                if shownMidi != now.midi {
+                    now.hz *= pow(2, Double(shownMidi - now.midi) / 12); now.midi = shownMidi
+                    now.note = PitchNow.name(shownMidi) + String(shownMidi / 12 - 1)
+                }
             }
             now.chord = now.note.isEmpty ? PitchNow.name(shown.root) : now.note
         } else {
