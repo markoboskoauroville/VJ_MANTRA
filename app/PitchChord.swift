@@ -7,8 +7,8 @@
 //         = the chroma, smoothed (about 0.3 s); matched by cosine against chord templates built from HARMONIC note profiles
 //         (each note counts with its 2nd, 3rd, 4th harmonic at 0.6^(h-1): Gomez 2006), so the overtones of one note do not read
 //         as a chord. Qualities: major, m, 7, maj7, m7, sus2, sus4, dim, aug, 5, and 'note' (one tone). A new name must win four
-//         analyses in a row (hysteresis), so it does not flicker. Bass: the lowest strong peak under 400 Hz; when it is not the
-//         root the name is C/E. Same notes, two names (Dsus4 = Gsus2): the root that is the bass wins.
+//         analyses in a row (hysteresis), so it does not flicker. Bass: the strongest pitch class under 250 Hz, smoothed; when it is not the
+//         root and one of the chord's notes the name is C/E. Same notes, two names (Dsus4 = Gsus2): the root that is the bass wins.
 //   KEY: the chroma summed over about 25 s, against the Krumhansl-Kessler major and minor profiles.
 // Tested by the proof table (VJ_MANTRA_PRIVATE proof/v17): generated tones through POST /pitch/analyze, the same code as live.
 import Foundation
@@ -63,6 +63,7 @@ final class PitchChord {
     private static let kMinor = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
 
     private var smooth = [Double](repeating: 0, count: 12)
+    private var bassSmooth = [Double](repeating: 0, count: 12)
     private var keySum = [Double](repeating: 0, count: 12)
     private var shown = (root: -1, q: -1, bass: -1)
     private var cand = (root: -1, q: -1, bass: -1)
@@ -73,7 +74,7 @@ final class PitchChord {
 
     init(rate: Double) { self.rate = rate }
     func reset() {
-        smooth = Array(repeating: 0, count: 12); keySum = smooth; shown = (-1, -1, -1); cand = shown; candRuns = 0; silentRuns = 0
+        smooth = Array(repeating: 0, count: 12); keySum = smooth; bassSmooth = smooth; shown = (-1, -1, -1); cand = shown; candRuns = 0; silentRuns = 0
     }
 
     /// one analysis of the newest samples (at least 8192 wanted, oldest first). live = smoothing and hysteresis on; off = this window alone.
@@ -98,8 +99,14 @@ final class PitchChord {
         let tot = c.reduce(0, +)
         if tot > 0 { for i in 0..<12 { keySum[i] = keySum[i] * (live ? decay : 1) + c[i] * c[i] / tot } }
         // the bass: the lowest strong peak under 400 Hz
-        let mx = peaks.map { $0.mag }.max() ?? 0
-        let bass = peaks.first { $0.hz < 400 && $0.mag > 0.15 * mx }.map { (Int(($0.midi).rounded()) % 12 + 12) % 12 } ?? -1
+        // the bass (v17 after the song test: the lowest peak alone read kick drums as F): the pitch classes of the peaks under
+        // 250 Hz, smoothed like the chroma; a class holding over 40 % of that low energy is the bass
+        var low = [Double](repeating: 0, count: 12)
+        for p in peaks where p.hz < 250 { low[(Int(p.midi.rounded()) % 12 + 12) % 12] += p.mag }
+        for i in 0..<12 { bassSmooth[i] += (low[i] - bassSmooth[i]) * a }
+        let lowSum = bassSmooth.reduce(0, +)
+        let bi = bassSmooth.indices.max { bassSmooth[$0] < bassSmooth[$1] } ?? 0
+        let bass = lowSum > 0 && bassSmooth[bi] / lowSum > 0.4 ? bi : -1
         // the best template
         let cn = norm(smooth)
         var scored: [(Double, Tpl)] = PitchChord.templates.map { t in (zip(cn, t.v).reduce(0) { $0 + $1.0 * $1.1 }, t) }
@@ -107,7 +114,7 @@ final class PitchChord {
         var best = scored[0]
         // same notes, two names: the one whose root is the bass
         if bass >= 0, best.1.root != bass, let alt = scored.prefix(6).first(where: { $0.1.root == bass && best.0 - $0.0 < 0.01 }) { best = alt }
-        let pick = (root: best.1.root, q: best.1.q, bass: bass)
+        let pick = (root: best.1.root, q: best.1.q, bass: -1)
         if !live || shown.root < 0 { shown = pick; candRuns = 0 }
         else if pick != shown {
             if pick == cand { candRuns += 1 } else { cand = pick; candRuns = 1 }
@@ -119,7 +126,7 @@ final class PitchChord {
         let q = PitchChord.qualities[shown.q]
         now.root = shown.root; now.quality = q.0
         now.notes = q.1.map { (shown.root + $0) % 12 }
-        now.bass = shown.bass
+        now.bass = bass
         if q.0 == "note" {
             // one tone: its octave and cents from MPM (only when MPM agrees with the chroma's pitch class)
             let (hz, clarity) = PitchChord.mpm(tail, rate: rate)
@@ -139,7 +146,8 @@ final class PitchChord {
             }
             now.chord = now.note.isEmpty ? PitchNow.name(shown.root) : now.note
         } else {
-            now.chord = PitchNow.name(shown.root) + q.0 + (shown.bass >= 0 && shown.bass != shown.root ? "/" + PitchNow.name(shown.bass) : "")
+            // C/E: only when the bass is one of the chord's own notes (an inversion); another bass is shown as BASS, not in the name
+            now.chord = PitchNow.name(shown.root) + q.0 + (bass >= 0 && bass != shown.root && now.notes.contains(bass) ? "/" + PitchNow.name(bass) : "")
         }
         (now.key, now.keyConfidence) = keyName()
         return now
