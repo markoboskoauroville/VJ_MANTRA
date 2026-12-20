@@ -22,7 +22,7 @@ const done = new Set();
 window.warm = function (name) {
   if (done.has(name)) return 'had';
   if (!ALL[name]) return 'none';
-  if (!v) { actx = new AudioContext(); v = BC.createVisualizer(actx, c, { width: 64, height: 36, pixelRatio: 1, textureRatio: 1 }); }
+  if (!v) { actx = new OfflineAudioContext(2, 44100, 44100); v = BC.createVisualizer(actx, c, { width: 64, height: 36, pixelRatio: 1, textureRatio: 1 }); }
   const t = performance.now();
   v.loadPreset(ALL[name], 0);
   v.render({ elapsedTime: 0.04 });

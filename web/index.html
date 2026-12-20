@@ -38,7 +38,9 @@ function spare() {
   if (!vB) { vB = BC.createVisualizer(actx, cv, vizOpts()); }
   return viz === vA ? vB : vA;
 }
-const actx = new (window.AudioContext || window.webkitAudioContext)();   // butterchurn needs one; nothing plays into it
+// butterchurn needs an audio context but nothing plays into it (the sound arrives as bytes from Swift): an OFFLINE one never opens
+// a CoreAudio device (v15: with coreaudiod not answering, a real AudioContext blocked the page and the stage never started)
+const actx = new OfflineAudioContext(2, 44100, 44100);
 const cv = document.getElementById("c");
 function size() {
   const f = window.VJRec && VJRec.size();             // v8: while recording the canvas is the recording's size (CSS stretches it)

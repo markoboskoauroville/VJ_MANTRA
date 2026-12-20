@@ -60,7 +60,7 @@
         M[i] = (L[i] + R[i]) >> 1;
       }
     };
-    const actx = new AudioContext();
+    const actx = new OfflineAudioContext(2, 44100, 44100);          // v15: never opens a CoreAudio device
     let viz = null;
     const makeViz = () => {
       if (viz) { try { glc.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); } catch (e) {} }
