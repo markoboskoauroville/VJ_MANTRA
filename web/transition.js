@@ -220,5 +220,17 @@ precision highp float; in vec2 uv; out vec4 o; uniform sampler2D A; void main(){
   }
   function state() { return JSON.stringify(Object.assign({ frames: frames(), seconds: seconds(), running: !!run, kinds: KINDS, lumas: LUMAS }, S)); }
 
-  root.VJTrans = { log: () => JSON.stringify(LOG), begin, frame, active, cancel, set, state, frames, seconds, get kind() { return S.kind; } };
+  /** v15: a preset switch, shared by the stage (index.html) and the offline renderer (take_render.html) so both switch the same way.
+      cur = the visualizer showing; spare() = the other one; pr = the hooked preset; rf = the recording's (or gang's) frame position,
+      -1 = none. Returns the visualizer that shows from now on. */
+  function load(cur, spare, pr, blend, rf) {
+    if (blend === 0 || S.kind === 'cut') { cancel(); cur.loadPreset(pr, 0); return cur; }        // the start, and Cut
+    if (S.kind === 'blend') { cancel(); cur.loadPreset(pr, seconds()); return cur; }             // Blend (engine): butterchurn's own
+    const to = spare();                                  // every other kind: the new preset in the other visualizer, mixed
+    to.loadPreset(pr, 0);
+    begin(cur, to, { rec: rf >= 0, rf });
+    return to;
+  }
+
+  root.VJTrans = { log: () => JSON.stringify(LOG), begin, frame, active, cancel, set, state, frames, seconds, load, get kind() { return S.kind; } };
 })(window);

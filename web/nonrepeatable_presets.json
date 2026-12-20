@@ -1,0 +1,14 @@
+{
+ "updated": "20.12.2026",
+ "note": "presets whose two identical offline renders differ; skipped for take re-renders (strategy decision 20.12.2026)",
+ "presets": [
+  {
+   "name": "martin - castle in the air",
+   "proof": "differs in 3 of 3 runs on a quiet GPU (check11/s.json, 320x180, n=3) and in the 10-preset batch (check12/t.json, n=10); pinning Math.random does not fix it (--pin); suspect GPU float chaos or noise textures"
+  },
+  {
+   "name": "flexi + amandio c - organic12-3d-2.milk",
+   "proof": "differs in 3 of 3 runs (check14/s.json, 320x180, n=10) and in the 7-preset batch (check13/t.json)"
+  }
+ ]
+}

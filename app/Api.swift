@@ -126,7 +126,10 @@ final class Api {
                 "POST /live": "{on: true|false} the stage full screen on the other display",
                 "POST /engine": "{engine: 'milkdrop'} (pattern: the VJ5 web module is not in the app yet: 501)",
                 "POST /mutate": "(pattern engine, not in the app yet: 501)",
-                "POST /record": "v8 RECORDER: {on?: true|false (default: flip), layers?: {visualization, pattern, image, text: bool}, size?: '1920x1080'|'1280x720', fps?: 25|30|50|60, format?: 'prores'|'h264', take?: bool} the file from the chosen layers only, into ~/Movies/VJ Mantra/. GET /record: the state (seconds, written, dropped, file)",
+                "POST /record": "v8 RECORDER: {on?: true|false (default: flip), layers?: {visualization, pattern, image, text: bool}, size?: '1920x1080'|'1280x720', fps?: 25|30|50|60, format?: 'prores'|'h264'|'prores4444', key?: bool (4444: black is see-through), take?: bool} the file from the chosen layers only, into ~/Movies/VJ Mantra/. GET /record: the state (seconds, written, dropped, file)",
+                "GET /gang": "v15 GANG: the SOURCE (file, fps, frames, time code, IN / OUT, position), GANG, the warm-up, the clean take",
+                "POST /gang": "{screen?: bool, open?: path, ganged?: bool, in?: frame, out?: frame (exclusive), seek?: frame, step?: n, play?: bool, warm?: true}. With GANG on, POST /record records on the source's frames, IN to OUT",
+                "POST /gang/clean": "{take?: path of a .events.json (default: the last take), on?: false = stop}: RENDER CLEAN TAKE, '<take> clean.mov'. GET /gang/clean: progress",
                 "GET /transition": "v14: the transition between visualizations: kind, len, unit s|f, frames, seconds, dir, swipeIn, luma, softness, invert, white",
                 "POST /transition": "{kind?: cut|blend|fade|swipe|slide|fadecolour|luma, len?, unit?: s|f, dir?: left|right|up|down, swipeIn?, luma?, softness?, invert?, white?}",
                 "GET /launchkey": "v10: the Novation Launchkey: connected, name, shift, the last control, knobs, pads (light colours), the last messages",
@@ -218,6 +221,14 @@ final class Api {
             return fail("engine 'milkdrop' only: the pattern engine (VJ5 web module) is not in the app yet", 501)
         case ("POST", "/record"): return json(VideoRec.shared.route(r.body))
         case ("GET", "/record"): var j = VideoRec.shared.json; j["ok"] = true; return json(j)
+        case ("GET", "/gang"): return json(Gang.shared.route([:]))
+        case ("POST", "/gang"): return json(Gang.shared.route(r.body))
+        case ("POST", "/gang/clean"):
+            let path = (r.body["take"] as? String).map { ($0 as NSString).expandingTildeInPath } ?? VideoRec.shared.lastTake
+            if (r.body["on"] as? Bool) == false { CleanRender.shared.cancel(); return json(["ok": true, "clean": CleanRender.shared.json]) }
+            if let e = CleanRender.shared.start(path) { return fail(e) }
+            return json(["ok": true, "clean": CleanRender.shared.json])
+        case ("GET", "/gang/clean"): return json(["ok": true, "clean": CleanRender.shared.json])
         case ("GET", "/transition"): return json(Transition.shared.route([:]))
         case ("POST", "/transition"): return json(Transition.shared.route(r.body))
         case ("GET", "/launchkey"): var j = Launchkey.shared.json; j["ok"] = true; return json(j)

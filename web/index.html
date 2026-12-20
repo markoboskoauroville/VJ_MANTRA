@@ -48,16 +48,11 @@ function size() {
 function load(i, blend) {
   ix = ((i % NAMES.length) + NAMES.length) % NAMES.length;
   if (!viz) return state();
-  const pr = hooked(ALL[NAMES[ix]]), T = window.VJTrans, kind = T ? T.kind : 'blend';
-  if (blend === 0 || kind === 'cut') { if (T) T.cancel(); viz.loadPreset(pr, 0); }          // the start, and Cut
-  else if (kind === 'blend') { T.cancel(); viz.loadPreset(pr, T.seconds()); }                // Blend (engine): butterchurn's own
-  else {                                                     // every other kind: the new preset in the other visualizer, mixed
-    const to = spare();
-    to.loadPreset(pr, 0);
-    T.begin(viz, to, { rec: lastRf >= 0, rf: lastRf });
-    viz = to;
-    if (window.VJLayers) VJLayers.attach(viz, cv);         // a fed layer goes into the arriving one
-  }
+  const pr = hooked(ALL[NAMES[ix]]), T = window.VJTrans;
+  if (!T) { viz.loadPreset(pr, blend); return state(); }
+  const was = viz;
+  viz = T.load(viz, spare, pr, blend, lastRf);             // v15: the switch is shared with the offline renderer (transition.js)
+  if (viz !== was && window.VJLayers) VJLayers.attach(viz, cv);   // a fed layer goes into the arriving one
   return state();
 }
 function state() { return JSON.stringify({ name: NAMES[ix] || "", ix, count: NAMES.length, ok: !!viz }); }
@@ -85,13 +80,16 @@ window.vj = {
     return i < 0 ? JSON.stringify({ error: "no such preset" }) : load(i, blend);
   },
   names() { return JSON.stringify(NAMES); },
-  tick(l, r, rec, rf) {
+  // rec: the frame of the file this tick captures (-1 none); rf: the recording's / gang's frame position (-1 none);
+  // el (v15 GANG): seconds since the last rendered frame on the source's clock (n frames / fps), -1 = butterchurn's own clock
+  tick(l, r, rec, rf, el) {
     if (!viz) return "";
     size();
     hex(l, L); hex(r, R); for (let i = 0; i < 1024; i++) M[i] = (L[i] + R[i]) >> 1;
     if (window.VJLayers) VJLayers.frame();           // VJ8: a fed picture goes into the buffer before the frame
     lastRf = rf == null ? -1 : rf;
     const audio = { audioLevels: { timeByteArray: M, timeByteArrayL: L, timeByteArrayR: R } };
+    if (el != null && el > 0) audio.elapsedTime = el;
     if (window.VJTrans && VJTrans.active()) VJTrans.frame(viz.renderer.gl, cv.width, cv.height, v => v.render(audio), rec == null ? -1 : rec, lastRf);
     else viz.render(audio);
     frames++;

@@ -10,6 +10,8 @@
 <script src="vendor/butterchurnPresetsExtra2.min.js"></script>
 <script src="vendor/butterchurnPresetsMD1.min.js"></script>
 <script src="hook.js"></script>
+<script src="transition.js"></script>
+<script src="rec.js"></script>
 <script>
 // VJ Mantra take render (VJ4, 19.12.2026): a take (take.json + take.wav, written by the app's recorder) drawn OFFLINE at exactly
 // 1/25 s per frame. Driven by VJ_MANTRA_PRIVATE tools/take_render.py (headless Chrome on the Mac's GPU, a server on 127.0.0.1).
@@ -18,10 +20,14 @@
 // every frame gets the 1024 samples that end at k/25 s (as the live stage got the last 1024 samples), times the gain.
 //   ?take=/take/take.json&wav=/take/take.wav&w=3840&h=2160[&from=0][&frames=N]      film: every frame posted raw RGBA
 //   ?check=1&w=640&h=360&n=60&wav=...&presets=all|a|b|c[&seed=7]                    repeatability: per preset the hash of n frames
+//   ?gang=1&take=X.events.json&wav=X.wav&w=1920&h=1080[&rec=PORT&alpha=1&key=1]     v15 GANG: the CLEAN TAKE. Events carry the FRAME
+//      (f = the file's frame, applied before that frame is drawn), the clock is the source's (fps_num / fps_den), every frame k gets
+//      the 1024 samples ending at source frame (in + k), the transitions switch as on the stage (transition.js, two visualizers in one
+//      context). rec=PORT: frames packed by rec.js (NV12, or BGRA + alpha) to the app's clean-take socket; else raw RGBA as the film.
 "use strict";
 (async function () {
   const q = new URLSearchParams(location.search);
-  const post = (p, b) => fetch(p, { method: 'POST', body: b }).then(r => r.ok).catch(() => false);
+  const post = (p, b) => { if (p === '/fail') window.__failed = String(b); return fetch(p, { method: 'POST', body: b }).then(r => r.ok).catch(() => false); };
   window.onerror = (m, f, l) => { post('/fail', 'js: ' + m + ' @' + l); };
   try {
     const W = +q.get('w') || 1920, H = +q.get('h') || 1080, FPS = +q.get('fps') || 25, SEED = +q.get('seed') || 7;
@@ -104,6 +110,76 @@
         if (res.length % 25 === 0) post('/log', JSON.stringify({ checked: res.length, of: want.length }));
       }
       await post('/done', JSON.stringify({ check: res }));
+      return;
+    }
+
+
+    if (q.get('gang') === '1') {                          // v15 GANG: the clean take, frame by frame on the source's clock
+      const num = take.fps_num || 25, den = take.fps_den || 1, inF = take.in || 0, total0 = take.frames || 0;
+      const ws0 = take.wav_start_sample || 0;
+      let total = total0; if (q.get('frames')) total = Math.min(total, +q.get('frames'));
+      const fillG = k => {                                // the same window the stage got live: ending at source frame in + k
+        const end = Math.floor((inF + k) * den * RATE / num) - ws0;
+        for (let i = 0; i < 1024; i++) {
+          const s = end - 1024 + i, l = s >= 0 && s < NS ? smp(s, 0) : 0, r = s >= 0 && s < NS ? smp(s, 1) : 0;
+          L[i] = Math.max(0, Math.min(255, Math.round(l * gain * 128 + 128)));
+          R[i] = Math.max(0, Math.min(255, Math.round(r * gain * 128 + 128)));
+          M[i] = (L[i] + R[i]) >> 1;
+        }
+      };
+      const evs = take.events.map((e, i) => Object.assign({ i }, e)).sort((a, b) => a.f - b.f || a.i - b.i);
+      if (!evs.some(e => e.ev === 'preset')) { await post('/fail', 'the take has no preset event'); return; }
+      seed();
+      const va = BC.createVisualizer(actx, glc, { width: W, height: H, pixelRatio: 1, textureRatio: 1 });
+      let vb = null, cur = va;
+      const spare = () => { if (!vb) vb = BC.createVisualizer(actx, glc, { width: W, height: H, pixelRatio: 1, textureRatio: 1 }); return cur === va ? vb : va; };
+      spare();
+      const T = window.VJTrans;
+      const toApp = !!q.get('rec');
+      if (toApp) {
+        const r = JSON.parse(await VJRec.start({ port: +q.get('rec'), w: W, h: H, layers: { visualization: true }, alpha: q.get('alpha') === '1', key: q.get('key') === '1', offline: true }));
+        if (!r.ok) { await post('/fail', r.error || 'no clean-take socket'); return; }
+      }
+      let sock = null;
+      if (!toApp && q.get('ws')) {
+        sock = new WebSocket('ws://127.0.0.1:' + q.get('ws')); sock.binaryType = 'arraybuffer';
+        await new Promise((res, rej) => { sock.onopen = res; sock.onerror = () => rej(new Error('no frame socket')); });
+      }
+      let ei = 0, layers = 0, skipped = [];
+      const t0 = performance.now(), el = den / num;
+      const status = { k: 0, of: total };
+      window.VJClean = { status: () => JSON.stringify(status) };
+      const pre = take.preroll || 0;                      // the pre-roll before IN: drawn (the picture warms up as it did live), not written
+      for (let k = -pre; k < total; k++) {
+        while (ei < evs.length && evs[ei].f <= k) {
+          const e = evs[ei++];
+          if (e.ev === 'layer') layers++;
+          else if (e.ev === 'transition') T.set(e);
+          else if (e.ev === 'preset') {
+            if (!ALL[e.name]) throw new Error('no preset ' + e.name);
+            cur = T.load(cur, spare, VJHook.hooked(ALL[e.name]), e.blend == null ? 0 : e.blend, k - 1);
+          } else apply(e);
+        }
+        fillG(k);
+        const audio = { audioLevels: { timeByteArray: M, timeByteArrayL: L, timeByteArrayR: R }, elapsedTime: el };
+        if (T.active()) T.frame(cur.renderer.gl, W, H, v => v.render(audio), k, k); else cur.render(audio);
+        if (k < 0) continue;
+        if (toApp) {
+          const r = VJRec.capture(cur, glc, k);
+          if (r !== 'ok') skipped.push([k, r]);
+          await VJRec.drain();
+        } else {
+          const px = readback();
+          if (sock) { while (sock.bufferedAmount > 3.5e7) await new Promise(r => setTimeout(r, 2)); sock.send(px.slice()); }
+          else if (!(await post('/frame?k=' + k, px))) return;
+        }
+        status.k = k + 1;
+        if (k % 50 === 49) post('/log', JSON.stringify({ k: k + 1, of: total, fps: (k + 1) / ((performance.now() - t0) / 1000) }));
+      }
+      if (toApp) await VJRec.finish();
+      if (sock) { while (sock.bufferedAmount > 0) await new Promise(r => setTimeout(r, 5)); sock.close(); }
+      status.done = true; status.skipped = skipped; status.layers = layers;
+      await post('/done', JSON.stringify({ frames: total, secs: (performance.now() - t0) / 1000, skipped, layer_events_not_drawn: layers }));
       return;
     }
 

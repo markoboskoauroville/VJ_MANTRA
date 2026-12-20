@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>VJ Mantra warm-up</title></head><body>
+<script src="vendor/butterchurn.min.js"></script>
+<script src="vendor/butterchurnPresets.min.js"></script>
+<script>window.BCP_BASE = window.butterchurnPresets;</script>
+<script src="vendor/butterchurnPresetsExtra.min.js"></script>
+<script>window.BCP_EXTRA = window.butterchurnPresetsExtra;</script>
+<script src="vendor/butterchurnPresetsExtra2.min.js"></script>
+<script src="vendor/butterchurnPresetsMD1.min.js"></script>
+<script>
+// VJ Mantra WARM-UP (v15, 20.12.2026): a preset compiles its shaders when it loads, 170-250 ms on this Mac (measured in the stage
+// page): at 25 fps that is about 5 frames the live recording repeats. WebKit keeps compiled shaders for the whole app (measured: the
+// same preset again 14-22 ms; compiled once in ANOTHER web view first, the stage's switch took 15-22 ms). So the app compiles the
+// presets it is likely to switch to (favourites, history, the neighbours of the one playing) in this hidden page BEFORE a take, on
+// a 64 x 36 visualizer, never while recording. The equations (JavaScript) still compile in the stage itself: that part is small.
+const BC = window.butterchurn.default || window.butterchurn;
+const pk = o => o ? (o.default || o).getPresets() : {};
+const ALL = Object.assign({}, pk(window.butterchurnPresetsMD1), pk(window.butterchurnPresetsExtra2), pk(window.BCP_EXTRA || window.butterchurnPresetsExtra), pk(window.BCP_BASE));
+const c = document.createElement('canvas'); c.width = 64; c.height = 36;
+let v = null, actx = null;
+const done = new Set();
+window.warm = function (name) {
+  if (done.has(name)) return 'had';
+  if (!ALL[name]) return 'none';
+  if (!v) { actx = new AudioContext(); v = BC.createVisualizer(actx, c, { width: 64, height: 36, pixelRatio: 1, textureRatio: 1 }); }
+  const t = performance.now();
+  v.loadPreset(ALL[name], 0);
+  v.render({ elapsedTime: 0.04 });
+  done.add(name);
+  return String(Math.round(performance.now() - t));
+};
+window.warmed = () => done.size;
+</script></body></html>

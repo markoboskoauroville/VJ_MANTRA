@@ -42,7 +42,8 @@ final class Transition: ObservableObject {
         invert = ud.bool(forKey: "tr.invert")
         white = ud.bool(forKey: "tr.white")
     }
-    var fps: Int { VideoRec.shared.fps }
+    /// the frame rate transitions count in: the source's while ganged (v15), else the recorder's
+    var fps: Double { Gang.shared.screen && Gang.shared.ganged && Gang.shared.url != nil ? Gang.shared.fps : Double(VideoRec.shared.fps) }
     var frames: Int { max(1, Int((unit == "f" ? len : len * Double(fps)).rounded())) }
     var seconds: Double { unit == "f" ? len / Double(fps) : len }
     var name: String { Transition.kinds.first { $0.0 == kind }?.1 ?? kind }
@@ -59,6 +60,7 @@ final class Transition: ObservableObject {
         ud.set(swipeIn, forKey: "tr.swipeIn"); ud.set(luma, forKey: "tr.luma"); ud.set(softness, forKey: "tr.soft")
         ud.set(invert, forKey: "tr.invert"); ud.set(white, forKey: "tr.white")
         push()
+        Recorder.shared.log("transition", opts)                         // v15: in the ganged take's event list (and the take)
     }
     /// to the page (after its start, on every change, and when the recorder's frame rate changes)
     func push() {
@@ -133,7 +135,7 @@ struct TransitionBar: View {
                 HStack(spacing: 0) {
                     unitButton("s"); unitButton("f")
                 }
-                Text(tr.unit == "f" ? String(format: "= %.2f s", tr.seconds) : "= \(tr.frames) f at \(rec.fps)")
+                Text(tr.unit == "f" ? String(format: "= %.2f s", tr.seconds) : "= \(tr.frames) f at \(Gang.shared.armed ? Gang.shared.fpsText : String(rec.fps))")
                     .font(.system(size: 10).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
             }
         }

@@ -80,10 +80,16 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
         guard ready, !inflight else { return }
         inflight = true
         n += 1
-        let (l, r) = Audio.shared.scopeHex()
-        let cap = VideoRec.shared.due()                                  // v8: the frame of the file this tick captures (-1 none)
-        let rf = VideoRec.shared.framePos()                              // v14: the recording's frame clock (transitions exact in frames)
-        web.evaluateJavaScript("vj.tick('\(l)','\(r)',\(cap),\(rf))") { [weak self] res, _ in
+        var l = "", r = "", cap = -1, rf = -1.0, el = -1.0
+        if let g = Gang.shared.stageTick() {                             // v15 GANG: one drawing per source frame, the source's sound
+            if g.skip { inflight = false; return }
+            (l, r, cap, rf, el) = (g.l, g.r, g.cap, g.rf, g.el)
+        } else {
+            (l, r) = Audio.shared.scopeHex()
+            cap = VideoRec.shared.due()                                  // v8: the frame of the file this tick captures (-1 none)
+            rf = VideoRec.shared.framePos()                              // v14: the recording's frame clock (transitions exact in frames)
+        }
+        web.evaluateJavaScript("vj.tick('\(l)','\(r)',\(cap),\(rf),\(el))") { [weak self] res, _ in
             guard let s = self else { return }
             s.inflight = false
             s.cnt += 1
@@ -112,11 +118,13 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
     func preset(_ x: String, blend: Double = 2) {
         let arg = x == "next" || x == "prev" ? Stage.quote(x) : (Int(x).map(String.init) ?? Stage.quote(x))
         let asked = Recorder.shared.now                                  // VJ4: the sound clock when it was asked
+        let gf = Gang.shared.nextFrame                                   // v15: the source frame it is first drawn in
         js("vj.preset(\(arg), \(blend))") { [weak self] s in
             guard let j = Stage.obj(s) else { return }
             self?.readPreset(j)
-            Recorder.shared.log("preset", ["name": VJ.shared.preset, "blend": blend], at: asked)
+            Recorder.shared.log("preset", ["name": VJ.shared.preset, "blend": blend], at: asked, gangFrame: gf)
             for p in VJ.shared.hooked { self?.override(p, Stage.currentOverride(p)) }
+            if Gang.shared.screen { Warm.shared.begin() }                // v15: the new neighbours compiled before they are needed
         }
     }
     private func readPreset(_ j: [String: Any]) {

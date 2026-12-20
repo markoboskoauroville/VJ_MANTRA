@@ -95,7 +95,8 @@ final class Recorder: ObservableObject {
         os_unfair_lock_unlock(&lock)
     }
     /// an event at the sound clock (at: a clock read earlier, for a change that finished a moment after it was asked)
-    func log(_ ev: String, _ f: [String: Any], at: Double? = nil) {
+    func log(_ ev: String, _ f: [String: Any], at: Double? = nil, gangFrame: Int? = nil) {
+        VideoRec.shared.event(ev, f, frame: gangFrame)                  // v15: the ganged take's event list (frame + what)
         guard recording else { return }
         var e = f; e["ev"] = ev; e["t"] = at ?? now
         os_unfair_lock_lock(&lock); events.append(e); os_unfair_lock_unlock(&lock)

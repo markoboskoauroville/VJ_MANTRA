@@ -21,7 +21,16 @@ in vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
   const FS = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D vis; uniform sampler2D lay; uniform int W; uniform int H; uniform int useVis; uniform int useLay;
+uniform int bgra; uniform int key;
 out vec4 o;
+vec4 pxa(int x, int r) {                      // v15 ProRes 4444: straight colour + alpha (the layers 'over' the visualization)
+  vec4 v = vec4(0.0);
+  if (useVis == 1) { vec3 c = texelFetch(vis, ivec2(x, H - 1 - r), 0).rgb; float a = key == 1 ? max(c.r, max(c.g, c.b)) : 1.0;
+                     v = vec4(a > 0.0 ? c / a : vec3(0.0), a); }          // key: black is see-through, the colour kept straight
+  if (useLay == 1) { vec4 l = texelFetch(lay, ivec2(x, r), 0); float a = l.a + v.a * (1.0 - l.a);
+                     v = vec4(a > 0.0 ? (l.rgb * l.a + v.rgb * v.a * (1.0 - l.a)) / a : vec3(0.0), a); }
+  return clamp(v, 0.0, 1.0);
+}
 vec3 px(int x, int r) {                       // the picture at column x, row r counted from the TOP
   vec3 c = useVis == 1 ? texelFetch(vis, ivec2(x, H - 1 - r), 0).rgb : vec3(0.0);   // GL rows run bottom-up
   if (useLay == 1) { vec4 l = texelFetch(lay, ivec2(x, r), 0); c = mix(c, l.rgb, l.a); } // the 2D canvas upload runs top-down
@@ -30,6 +39,7 @@ vec3 px(int x, int r) {                       // the picture at column x, row r 
 float Y(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 void main() {
   int cx = int(gl_FragCoord.x), r = int(gl_FragCoord.y);
+  if (bgra == 1) { vec4 c = pxa(cx, r); o = vec4(c.b, c.g, c.r, c.a); return; }   // one pixel per texel, BGRA byte order
   if (r < H) {                                 // Y plane: 4 luma bytes per RGBA texel
     int x = cx * 4;
     o = vec4(Y(px(x, r)), Y(px(x + 1, r)), Y(px(x + 2, r)), Y(px(x + 3, r))) * (219.0 / 255.0) + 16.0 / 255.0;
@@ -47,6 +57,7 @@ void main() {
   }
 }`;
   let on = false, W = 0, H = 0, ws = null, opened = false, chosen = {}, gl = null, g = null, buf = null, lay = null;
+  let bgra = false, key = false, offline = false;   // v15: ProRes 4444 (BGRA + alpha, "VJR2"); key = black is see-through; offline = never skip
   let sent = 0, skipped = 0, last = -1;
 
   function setup(glc) {
@@ -66,35 +77,41 @@ void main() {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     g = { prog, vao, vis: tex(), lay: tex(), out: tex(), fb: gl.createFramebuffer(), w: 0, h: 0,
           u: { vis: gl.getUniformLocation(prog, 'vis'), lay: gl.getUniformLocation(prog, 'lay'), W: gl.getUniformLocation(prog, 'W'), H: gl.getUniformLocation(prog, 'H'),
-               useVis: gl.getUniformLocation(prog, 'useVis'), useLay: gl.getUniformLocation(prog, 'useLay') } };
+               useVis: gl.getUniformLocation(prog, 'useVis'), useLay: gl.getUniformLocation(prog, 'useLay'),
+               bgra: gl.getUniformLocation(prog, 'bgra'), key: gl.getUniformLocation(prog, 'key') } };
     gl.bindTexture(gl.TEXTURE_2D, null);
     return g;
   }
   function sizeTo(w, h) {                       // (re)allocate the textures for a W x H recording
-    if (g.w === w && g.h === h) return;
+    if (g.w === w && g.h === h && g.bgra === bgra) return;
     // the stage context has alpha:false (an RGB8 drawing buffer): a copy into RGBA8 is INVALID_OPERATION (measured), RGB8 matches
     gl.bindTexture(gl.TEXTURE_2D, g.vis); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, w, h, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
     gl.bindTexture(gl.TEXTURE_2D, g.lay); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.bindTexture(gl.TEXTURE_2D, g.out); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w / 4, h * 3 / 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    if (bgra) { gl.bindTexture(gl.TEXTURE_2D, g.out); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
+    else { gl.bindTexture(gl.TEXTURE_2D, g.out); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w / 4, h * 3 / 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, g.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, g.out, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null);
-    g.w = w; g.h = h;
+    g.w = w; g.h = h; g.bgra = bgra;
   }
+  const outW = () => bgra ? W : W / 4, outH = () => bgra ? H : H * 3 / 2;
 
-  // o = {port, w, h, layers: {visualization, pattern, image, text}} -> a Promise that resolves when the socket is open
+  // o = {port, w, h, layers: {visualization, pattern, image, text}, alpha?: true (BGRA for ProRes 4444), key?: true, offline?: true}
+  // -> a Promise that resolves when the socket is open
   function start(o) {
     stop();
     W = Math.max(16, (o.w | 0) & ~3); H = Math.max(16, (o.h | 0) & ~1);
     const L = o.layers || {};
     chosen = { visualization: L.visualization !== false, pattern: !!L.pattern, image: !!L.image, text: !!L.text };
     if (root.VJLayers && VJLayers.recNoFeed) VJLayers.recNoFeed(chosen.visualization ? { pattern: !chosen.pattern, image: !chosen.image, text: !chosen.text } : {});
-    buf = new Uint8Array(16 + W * H * 3 / 2);
-    const hv = new DataView(buf.buffer); hv.setUint32(0, 0x3152_4A56, true); hv.setUint32(8, W, true); hv.setUint32(12, H, true);   // "VJR1"
+    bgra = !!o.alpha; key = bgra && !!o.key; offline = !!o.offline;
+    buf = new Uint8Array(16 + (bgra ? W * H * 4 : W * H * 3 / 2));
+    const hv = new DataView(buf.buffer);                // "VJR2" BGRA, "VJR1" NV12
+    hv.setUint32(0, bgra ? 0x3252_4A56 : 0x3152_4A56, true); hv.setUint32(8, W, true); hv.setUint32(12, H, true);
     lay = lay || document.createElement('canvas'); lay.width = W; lay.height = H;
     sent = 0; skipped = 0; last = -1; on = true; opened = false;
     if (root.dispatchEvent) root.dispatchEvent(new Event('resize'));             // index.html size() takes the recording size now
     return new Promise(res => {
-      ws = new WebSocket('ws://127.0.0.1:' + (o.port | 0) + '/rec');
+      ws = new WebSocket('ws://127.0.0.1:' + (o.port | 0) + (offline ? '/clean' : '/rec'));
       ws.binaryType = 'arraybuffer';
       ws.onopen = () => { opened = true; res(JSON.stringify({ ok: true, w: W, h: H })); };
       ws.onerror = () => { res(JSON.stringify({ ok: false, error: 'the recorder socket did not open' })); };
@@ -117,7 +134,7 @@ void main() {
   function capture(viz, cv, ix) {
     if (!on || ix < 0) return '';
     if (!opened || ws.readyState !== 1) { skipped++; return 'wait'; }
-    if (ws.bufferedAmount > 4 * buf.length) { skipped++; return 'busy'; }
+    if (!offline && ws.bufferedAmount > 4 * buf.length) { skipped++; return 'busy'; }
     if (cv.width !== W || cv.height !== H) { skipped++; return 'size'; }
     const glc = viz.renderer.gl;
     setup(glc); sizeTo(W, H);
@@ -140,15 +157,16 @@ void main() {
     }
     // 3 pack NV12 and read it back
     gl.bindFramebuffer(gl.FRAMEBUFFER, g.fb);
-    gl.viewport(0, 0, W / 4, H * 3 / 2);
+    gl.viewport(0, 0, outW(), outH());
     gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
     gl.useProgram(g.prog); gl.bindVertexArray(g.vao);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.vis); gl.uniform1i(g.u.vis, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.lay); gl.uniform1i(g.u.lay, 1);
     gl.uniform1i(g.u.W, W); gl.uniform1i(g.u.H, H);
     gl.uniform1i(g.u.useVis, chosen.visualization ? 1 : 0); gl.uniform1i(g.u.useLay, useLay);
+    gl.uniform1i(g.u.bgra, bgra ? 1 : 0); gl.uniform1i(g.u.key, key ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.readPixels(0, 0, W / 4, H * 3 / 2, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(buf.buffer, 16));
+    gl.readPixels(0, 0, outW(), outH(), gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(buf.buffer, 16));
     gl.bindVertexArray(null);
     gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -158,7 +176,11 @@ void main() {
     sent++; last = ix;
     return 'ok';
   }
-  function state() { return JSON.stringify({ on, opened, w: W, h: H, sent, skipped, last, chosen }); }
+  function state() { return JSON.stringify({ on, opened, w: W, h: H, sent, skipped, last, chosen, bgra, key, offline }); }
+  /** v15 offline (the clean re-render): wait until the socket has room, so no frame is ever skipped */
+  async function drain() { while (ws && ws.readyState === 1 && ws.bufferedAmount > 2 * buf.length) await new Promise(r => setTimeout(r, 2)); }
+  /** v15: close and wait until everything buffered has gone */
+  async function finish() { if (ws) { while (ws.readyState === 1 && ws.bufferedAmount > 0) await new Promise(r => setTimeout(r, 5)); } return stop(); }
 
-  root.VJRec = { start, stop, size, capture, state };
+  root.VJRec = { start, stop, size, capture, state, drain, finish };
 })(window);

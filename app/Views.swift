@@ -13,11 +13,32 @@ struct MainView: View {
     @ObservedObject var skins = SkinStore.shared
     @ObservedObject var ui = UIState.shared
     @ObservedObject var lk = Launchkey.shared
+    @ObservedObject var gang = Gang.shared
     @State private var lastMove = Date()
     @State private var faded = false
     private let fadeTimer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
+        if gang.screen { gangBody } else { stageBody }
+    }
+    /// v15 GANG: SOURCE | RECORD side by side under the top bar; nothing floats over the monitors
+    private var gangBody: some View {
+        VStack(spacing: 0) {
+            TopBar().padding(10)
+            HStack(alignment: .top, spacing: 12) {
+                TransitionBar()
+                HelpLineView().frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 12)
+            if lk.showFace { HStack { LaunchkeyFace(); Spacer() }.padding(.horizontal, 12).padding(.top, 6) }
+            Spacer(minLength: 8)
+            GangScreen()
+            Spacer(minLength: 0)
+        }
+        .background(Color.black)
+        .preferredColorScheme(.dark)
+    }
+    private var stageBody: some View {
         ZStack {
             Color.black
             StageHost()
@@ -112,13 +133,13 @@ struct TopBar: View {
                 }
                 Button("No sound in") { audio.setSource("") }
             } label: { Label("IN " + audio.sourceName, systemImage: "waveform") }
-                .menuStyle(.borderlessButton).frame(width: 150)
+                .menuStyle(.borderlessButton).frame(width: 120)
             LevelBar(v: audio.level).frame(width: 60, height: 6)
             Menu {
                 ForEach(outputs) { d in Button(d.name) { audio.setOutput(d.uid) } }
                 Button("No pass-through") { audio.setOutput("") }
             } label: { Label("OUT " + (Audio.device(audio.output, input: false)?.name ?? "none"), systemImage: "speaker.wave.2") }
-                .menuStyle(.borderlessButton).frame(width: 150)
+                .menuStyle(.borderlessButton).frame(width: 120)
             Slider(value: $audio.through, in: 0...1).frame(width: 60).help("Pass-through level")
             Spacer()
             if !audio.problem.isEmpty { Text(audio.problem).font(.system(size: 11)).foregroundStyle(sk.hot).lineLimit(1) }
@@ -130,6 +151,7 @@ struct TopBar: View {
                     .foregroundStyle(stage.live ? Color.black : Color.white)
             }.buttonStyle(.plain).disabled(NSScreen.screens.count < 2 && !stage.live)
                 .help(NSScreen.screens.count < 2 ? "LIVE needs a second display" : "The stage full screen on the other display")
+            GangButton()                                              // v15 (Gang.swift)
             RecButton()                                               // VJ4 (Recorder.swift)
             LayersButton()                                            // VJ8 (Layers.swift)
             NovationButton()                                          // v11 (LaunchkeyFace.swift)
