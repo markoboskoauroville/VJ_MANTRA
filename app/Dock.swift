@@ -93,6 +93,8 @@ final class Dock: ObservableObject {
     var frames: [String: CGRect] = [:]
     var rootFrame: CGRect = .zero
     private var windows: [String: DockWindow] = [:]
+    /// the tree as it was when a dock was closed: showing it again puts it back in its place if nothing else moved since
+    private var closedFrom: [String: DockNode] = [:]
 
     init() {
         let d = UserDefaults.standard
@@ -288,6 +290,7 @@ final class Dock: ObservableObject {
     func close(_ id: String) {
         guard !locked else { return }
         var l = layout
+        if let r = l.root, r.ids.contains(id) { closedFrom[id] = r }
         detach(id, &l)
         l.closed.append(id)
         layout = l
@@ -300,6 +303,7 @@ final class Dock: ObservableObject {
         guard isClosed(id) || (layout.root?.ids.contains(id) != true && layout.floating[id] == nil) else { return }
         var l = layout
         l.closed.removeAll { $0 == id }
+        if let old = closedFrom.removeValue(forKey: id), Set(old.ids.filter { $0 != id }) == Set(l.root?.ids ?? []) { l.root = old }
         layout = l
         if layout.root?.ids.contains(id) != true { move(id, to: "@root", zone: .right) }
     }
@@ -523,6 +527,7 @@ struct DockSplit: View {
             let stack = ForEach(kids.indices, id: \.self) { i in
                 DockNodeView(node: kids[i], path: path + [i])
                     .frame(width: vertical ? g.size.width : ls[i], height: vertical ? ls[i] : g.size.height)
+                    .clipped()
                 if i < kids.count - 1 { divider(i, avail: avail, mins: mins) }
             }
             if vertical { VStack(spacing: 0) { stack } } else { HStack(spacing: 0) { stack } }
@@ -675,8 +680,10 @@ struct DockContent: View {
         case .scale(let lo, let hi):
             FitScale(lo: lo, hi: hi) { panel.make() }
         case .scroll:
-            ScrollView(.vertical) {
-                panel.make().padding(8).frame(maxWidth: .infinity, alignment: .topLeading)
+            GeometryReader { g in
+                ScrollView([.vertical, .horizontal]) {          // reflows down to its minimum width, then scrolls: never cut, never spills
+                    panel.make().padding(8).frame(minWidth: max(0, g.size.width), alignment: .topLeading)
+                }
             }
             .scrollIndicators(.automatic)
         }
