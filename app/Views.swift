@@ -108,14 +108,14 @@ struct TopBar: View {
                 }
                 Button("No sound in") { audio.setSource("") }
             } label: { Label("IN " + audio.sourceName, systemImage: "waveform") }
-                .menuStyle(.borderlessButton).frame(width: 190)
+                .menuStyle(.borderlessButton).frame(width: 150)
             LevelBar(v: audio.level).frame(width: 60, height: 6)
             Menu {
                 ForEach(outputs) { d in Button(d.name) { audio.setOutput(d.uid) } }
                 Button("No pass-through") { audio.setOutput("") }
             } label: { Label("OUT " + (Audio.device(audio.output, input: false)?.name ?? "none"), systemImage: "speaker.wave.2") }
-                .menuStyle(.borderlessButton).frame(width: 190)
-            Slider(value: $audio.through, in: 0...1).frame(width: 80).help("Pass-through level")
+                .menuStyle(.borderlessButton).frame(width: 150)
+            Slider(value: $audio.through, in: 0...1).frame(width: 60).help("Pass-through level")
             Spacer()
             if !audio.problem.isEmpty { Text(audio.problem).font(.system(size: 11)).foregroundStyle(sk.hot).lineLimit(1) }
             Text(String(format: "%.0f fps", stage.fps)).font(.system(size: 11).monospacedDigit()).foregroundStyle(sk.dim)
