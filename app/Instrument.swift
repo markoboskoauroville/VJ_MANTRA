@@ -234,8 +234,13 @@ final class Instrument: ObservableObject {
         let info = raw.load(as: AudioUnitCocoaViewInfo.self)
         let url = info.mCocoaAUViewBundleLocation.takeUnretainedValue() as URL
         let cls = info.mCocoaAUViewClass.takeUnretainedValue() as String
-        guard let b = Bundle(url: url), b.load(), let t = b.classNamed(cls) as? NSObject.Type, let f = t.init() as? AUCocoaUIBase else { return nil }
-        return f.uiView(forAudioUnit: au, with: NSSize(width: 640, height: 420))
+        // the factory answers uiViewForAudioUnit:withSize: (AUCocoaUIBase, not visible to Swift here): called through its IMP
+        let sel = NSSelectorFromString("uiViewForAudioUnit:withSize:")
+        guard let b = Bundle(url: url), b.load(), let t = b.classNamed(cls) as? NSObject.Type else { return nil }
+        let f = t.init()
+        guard f.responds(to: sel), let imp = f.method(for: sel) else { return nil }
+        typealias Make = @convention(c) (AnyObject, Selector, AudioUnit, NSSize) -> Unmanaged<NSView>?
+        return unsafeBitCast(imp, to: Make.self)(f, sel, au, NSSize(width: 640, height: 420))?.takeUnretainedValue()
     }
 
     // MARK: state
