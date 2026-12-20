@@ -31,6 +31,7 @@ final class Transition: ObservableObject {
     @Published var white: Bool { didSet { changed() } }            // fade to colour: white instead of black
 
     private init() {
+        let ud = UserDefaults.standard                           // a local: a closure may not capture self before init ends
         kind = Transition.kinds.contains { $0.0 == ud.string(forKey: "tr.kind") } ? ud.string(forKey: "tr.kind")! : "fade"
         len = ud.object(forKey: "tr.len") as? Double ?? 1.0
         unit = ud.string(forKey: "tr.unit") == "f" ? "f" : "s"
