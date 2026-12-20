@@ -7,7 +7,7 @@
 import SwiftUI
 import AppKit
 
-let VERSION = 10
+let VERSION = 11
 let APP_NAME = "VJ Mantra"
 
 @main
@@ -31,8 +31,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = Stage.shared
         Api.shared.start()
         VideoRec.shared.listen()                                  // v8 RECORDER: the socket the stage sends its frames to
-        E16Link.shared.start()
+        // v11: the Launchkey's CoreMIDI client FIRST and on the main thread: CoreMIDI delivers its setup notices (plug, unplug) to the
+        // run loop of the thread that made the process's first client; the E16 makes its client on a background queue (no run loop),
+        // and with that one first a keyboard plugged in later was never seen (measured with a virtual Launchkey, v10)
         Launchkey.shared.start()                                  // v10: the Novation Launchkey Mini MK4 25 (Launchkey.swift)
+        E16Link.shared.start()
         KnobMouse.shared.start()                                  // the wheel over an on-screen knob turns it (Marko 18:50)
         DispatchQueue.main.async { Audio.shared.startSaved() }       // after the window: the sound may ask for the microphone
         Updater.checkAtStart()

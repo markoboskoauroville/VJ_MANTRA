@@ -38,6 +38,10 @@ final class Launchkey: ObservableObject {
     @Published private(set) var bend = 8192
     @Published private(set) var held: Set<Int> = []
     static var heard: [(Double, String)] = []
+    /// v11: the two lines its own display shows now (the on-screen Launchkey shows the same)
+    @Published private(set) var screen = ("VJ Mantra", "")
+    /// v11: the on-screen Launchkey shown (NOVATION button in the top bar), kept
+    @Published var showFace = UserDefaults.standard.object(forKey: "launchkey.face") as? Bool ?? true { didSet { UserDefaults.standard.set(showFace, forKey: "launchkey.face") } }
 
     private var client = MIDIClientRef()
     private var input = MIDIPortRef()
@@ -59,7 +63,7 @@ final class Launchkey: ObservableObject {
             self?.receive(list, port: port)
         }
         scan()
-        let t = Timer(timeInterval: 2, repeats: true) { [weak self] _ in if self?.connected == false { self?.scan() } }
+        let t = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.scan() }   // plug AND unplug, even without a notice
         RunLoop.main.add(t, forMode: .common); timer = t
         refreshLights()
     }
@@ -111,6 +115,7 @@ final class Launchkey: ObservableObject {
     func padColour(_ note: Int, _ colour: Int) { toDaw([0x90, UInt8(note), UInt8(max(0, min(127, colour)))]) }
     /// two lines on its display, as Shruti Box writes them (to every port it listens on)
     func display(_ name: String, _ value: String) {
+        screen = (name, value)
         let head: [UInt8] = [0xF0, 0x00, 0x20, 0x29, 0x02, 0x13]
         func text(_ f: UInt8, _ t: String) -> [UInt8] { head + [0x06, 0x21, f] + Array(t.unicodeScalars.filter { (0x20...0x7E).contains($0.value) }.map { UInt8($0.value) }.prefix(20)) + [0xF7] }
         let msgs = [head + [0x04, 0x21, 0x41, 0xF7], text(0, name), text(1, value), head + [0x04, 0x21, 0x7F, 0xF7]]
@@ -171,14 +176,15 @@ final class Launchkey: ObservableObject {
     func press(_ control: String, value: Int = 127, source: String = "novation-screen") {
         let parts = control.split(separator: " ").map(String.init)
         guard parts.count == 2, let n = Int(parts[1]) else {
-            if control == "shift" { message([0xB0, 63, UInt8(value)], port: 1, source: source) }
-            else if control == "mod" { message([0xB0, 1, UInt8(value)], port: 0, source: source) }
+            if control == "shift" { message([0xB0, 63, UInt8(max(0, min(127, value)))], port: 1, source: source) }
+            else if control == "mod" { message([0xB0, 1, UInt8(max(0, min(127, value)))], port: 0, source: source) }
+            else if control == "pitch" { let v = max(0, min(16383, value)); message([0xE0, UInt8(v & 0x7F), UInt8(v >> 7)], port: 0, source: source) }
             return
         }
         switch parts[0] {
         case "knob": message([0xBF, UInt8(84 + n), UInt8(max(0, min(127, value)))], port: 1, source: source)
         case "pad": message([0x90, UInt8(n <= 8 ? 95 + n : 111 + n - 8), UInt8(value)], port: 1, source: source)
-        case "key": message([0x90, UInt8(n), UInt8(value)], port: 0, source: source)
+        case "key": message([value > 0 ? 0x90 : 0x80, UInt8(n), UInt8(max(0, min(127, value)))], port: 0, source: source)
         default: break
         }
     }
@@ -303,7 +309,8 @@ final class Launchkey: ObservableObject {
     }
 
     var json: [String: Any] {
-        ["connected": connected, "name": name, "shift": shift, "last": lastControl, "knobs": knobs, "mod": mod, "bend": bend,
+        ["connected": connected, "name": name, "shift": shift, "last": lastControl,
+         "help": HelpLine.shared.line.map { "\($0.device) · \($0.name): \($0.what): \($0.value)" } ?? "", "knobs": knobs, "mod": mod, "bend": bend,
          "pads": (0..<16).map { padLight($0) },
          "heard": Launchkey.heard.suffix(20).map { ["t": $0.0, "msg": $0.1] as [String: Any] }]
     }

@@ -12,6 +12,7 @@ struct MainView: View {
     @ObservedObject var e16 = E16Link.shared
     @ObservedObject var skins = SkinStore.shared
     @ObservedObject var ui = UIState.shared
+    @ObservedObject var lk = Launchkey.shared
     @State private var lastMove = Date()
     @State private var faded = false
     private let fadeTimer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
@@ -29,6 +30,9 @@ struct MainView: View {
             VStack(spacing: 0) {
                 TopBar().padding(10)
                 HelpLineView()                                    // v9: what the hardware just touched (HelpLine.swift)
+                if lk.showFace {                                  // v11: the on-screen Launchkey at the top (LaunchkeyFace.swift)
+                    HStack { LaunchkeyFace(); Spacer() }.padding(.horizontal, 12).padding(.top, 6)
+                }
                 Spacer()
                 HStack(alignment: .bottom) {
                     Spacer()
@@ -44,6 +48,7 @@ struct MainView: View {
         }
         .onContinuousHover { _ in lastMove = Date(); faded = false }
         .onChange(of: vj.handAt) { _, _ in lastMove = Date(); faded = false }      // a turn on the E16 shows the on-screen E16
+        .onChange(of: lk.lastAt) { _, _ in lastMove = Date(); faded = false }      // v11: and a touch on the Launchkey
         .onReceive(fadeTimer) { _ in if !faded, Date().timeIntervalSince(lastMove) > 4 { faded = true } }
         .preferredColorScheme(.dark)
     }
@@ -123,6 +128,7 @@ struct TopBar: View {
                 .help(NSScreen.screens.count < 2 ? "LIVE needs a second display" : "The stage full screen on the other display")
             RecButton()                                               // VJ4 (Recorder.swift)
             LayersButton()                                            // VJ8 (Layers.swift)
+            NovationButton()                                          // v11 (LaunchkeyFace.swift)
             SkinButton()
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
