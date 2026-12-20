@@ -24,7 +24,8 @@ import UniformTypeIdentifiers
 
 final class Gang: ObservableObject {
     static let shared = Gang()
-    static let rate = 48000                               // the source's sound, decoded for the visualizer
+    /// the source's sound rate: its own (PCM is read raw, never resampled), so the take's wav holds exactly the samples heard
+    private(set) var rate = 48000
 
     @Published var screen = false { didSet { if screen { Warm.shared.begin() } else { ganged = false } } }
     @Published var ganged = false { didSet { lastN = -1; Transition.shared.push(); retick() } }
@@ -44,7 +45,7 @@ final class Gang: ObservableObject {
     @Published private(set) var note = ""
 
     let player = AVPlayer()
-    private var pcm: [Int16] = []                          // interleaved stereo, 48 kHz, from the source's time 0
+    private var pcm: [Int16] = []                          // interleaved stereo at `rate`, from the source's time 0
     private var timeObs: Any?
     private var endObs: NSObjectProtocol?
     private var lastN = -1                                 // the last source frame drawn while ganged and playing
@@ -101,7 +102,10 @@ final class Gang: ObservableObject {
                 // the source's own time code (its first tmcd sample), else 00:00:00:00
                 self.hasTC = false
                 self.tcStart = StartTimecode(frames: 0, quanta: Int(self.fps.rounded()), dropFrame: false)
-                if let t = try await asset.loadTracks(withMediaType: .timecode).first, let tc = Gang.readTimecode(asset, t) {
+                // the readers get their OWN asset: a reader on the player's asset held its lock while CoreAudio was slow to answer,
+                // and the main thread froze reading the player's time (v15, first build)
+                let rasset = AVURLAsset(url: u)
+                if let t = try await rasset.loadTracks(withMediaType: .timecode).first, let tc = Gang.readTimecode(rasset, t) {
                     self.tcStart = tc; self.hasTC = true
                 }
                 self.player.replaceCurrentItem(with: AVPlayerItem(asset: asset))
@@ -111,13 +115,13 @@ final class Gang: ObservableObject {
                 }
                 self.seek(0)
                 self.note = "reading the sound"
-                let a = try await asset.loadTracks(withMediaType: .audio).first
+                let a = try await rasset.loadTracks(withMediaType: .audio).first
                 let me = u
                 DispatchQueue.global(qos: .userInitiated).async {
-                    let (pcm, err) = Gang.decode(asset, a)
+                    let (pcm, rate, err) = Gang.decode(rasset, a)
                     DispatchQueue.main.async {
                         guard self.url == me else { return }
-                        self.pcm = pcm; self.audioReady = true
+                        self.pcm = pcm; self.rate = rate; self.audioReady = true
                         self.note = err ?? ""
                     }
                 }
@@ -131,7 +135,14 @@ final class Gang: ObservableObject {
         r.add(o)
         guard r.startReading() else { return nil }
         defer { r.cancelReading() }
-        guard let sb = o.copyNextSampleBuffer(), let bb = CMSampleBufferGetDataBuffer(sb), let fd = CMSampleBufferGetFormatDescription(sb) else { return nil }
+        // the first buffer can be an empty marker (0 samples, no data): the time code is in the first one that holds a sample
+        var found: (CMBlockBuffer, CMFormatDescription)?
+        for _ in 0..<8 {
+            guard let sb = o.copyNextSampleBuffer() else { break }
+            if CMSampleBufferGetNumSamples(sb) > 0, let bb = CMSampleBufferGetDataBuffer(sb), let fd = CMSampleBufferGetFormatDescription(sb) { found = (bb, fd); break }
+        }
+        guard let fnd = found else { return nil }
+        let bb = fnd.0, fd = fnd.1
         let type = CMFormatDescriptionGetMediaSubType(fd)
         let quanta = Int(CMTimeCodeFormatDescriptionGetFrameQuanta(fd))
         let drop = (CMTimeCodeFormatDescriptionGetTimeCodeFlags(fd) & kCMTimeCodeFlag_DropFrame) != 0
@@ -147,27 +158,54 @@ final class Gang: ObservableObject {
         } else { return nil }
         return StartTimecode(frames: frames, quanta: max(1, quanta), dropFrame: drop)
     }
-    /// the whole sound track as int16 stereo at 48 kHz (the same numbers go into the take's wav, so the clean take hears the same)
-    private static func decode(_ asset: AVAsset, _ track: AVAssetTrack?) -> ([Int16], String?) {
-        guard let track else { return ([], "this source has no sound: the visualization hears silence") }
-        guard let r = try? AVAssetReader(asset: asset) else { return ([], "the sound could not be read") }
-        let o = AVAssetReaderTrackOutput(track: track, outputSettings: [
-            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: Gang.rate, AVNumberOfChannelsKey: 2,
-            AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false])
-        guard r.canAdd(o) else { return ([], "the sound could not be read") }
+    /// the whole sound track as int16 stereo at the source's own rate (the same numbers go into the take's wav, so the clean take
+    /// hears the same). PCM (a ProRes or Resolve master) is read RAW: no decoder, instant (20 s in 0.1 s, measured). Compressed sound
+    /// (AAC) goes through AVFoundation's decoder at its own rate (that path asks CoreAudio about the devices: 4.7 s on this Mac).
+    private static func decode(_ asset: AVAsset, _ track: AVAssetTrack?) -> ([Int16], Int, String?) {
+        guard let track else { return ([], 48000, "this source has no sound: the visualization hears silence") }
+        var asbd: AudioStreamBasicDescription?
+        if let fd = (track.formatDescriptions as? [CMFormatDescription])?.first, let p = CMAudioFormatDescriptionGetStreamBasicDescription(fd) { asbd = p.pointee }
+        let raw = asbd.map { $0.mFormatID == kAudioFormatLinearPCM } ?? false
+        guard let r = try? AVAssetReader(asset: asset) else { return ([], 48000, "the sound could not be read") }
+        let settings: [String: Any]? = raw ? nil : [AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false,
+                                                    AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false]
+        let o = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
+        guard r.canAdd(o) else { return ([], 48000, "the sound could not be read") }
         r.add(o)
-        guard r.startReading() else { return ([], "the sound could not be read") }
+        guard r.startReading() else { return ([], 48000, "the sound could not be read") }
         var out: [Int16] = []
+        var rate = Int(asbd?.mSampleRate ?? 48000)
+        var bytes = [UInt8]()
         while let sb = o.copyNextSampleBuffer() {
-            guard let bb = CMSampleBufferGetDataBuffer(sb) else { continue }
-            let n = CMBlockBufferGetDataLength(bb) / 2
-            let start = out.count
-            out.append(contentsOf: repeatElement(0, count: n))
-            out.withUnsafeMutableBytes { raw in
-                if let b = raw.baseAddress { CMBlockBufferCopyDataBytes(bb, atOffset: 0, dataLength: n * 2, destination: b.advanced(by: start * 2)) }
+            guard let bb = CMSampleBufferGetDataBuffer(sb), let fd = CMSampleBufferGetFormatDescription(sb),
+                  let ap = CMAudioFormatDescriptionGetStreamBasicDescription(fd) else { continue }
+            let f = ap.pointee
+            rate = Int(f.mSampleRate)
+            let len = CMBlockBufferGetDataLength(bb)
+            if bytes.count < len { bytes = [UInt8](repeating: 0, count: len) }
+            _ = bytes.withUnsafeMutableBytes { CMBlockBufferCopyDataBytes(bb, atOffset: 0, dataLength: len, destination: $0.baseAddress!) }
+            let ch = Int(max(1, f.mChannelsPerFrame)), bpf = Int(f.mBytesPerFrame), bits = Int(f.mBitsPerChannel)
+            let isFloat = f.mFormatFlags & kAudioFormatFlagIsFloat != 0, big = f.mFormatFlags & kAudioFormatFlagIsBigEndian != 0
+            guard bpf > 0, f.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0 else { continue }
+            let bps = bpf / ch, frames = len / bpf
+            out.reserveCapacity(out.count + frames * 2)
+            func sample(_ at: Int) -> Int16 {
+                var v: UInt64 = 0
+                for k in 0..<bps { v |= UInt64(bytes[at + (big ? k : bps - 1 - k)]) << UInt64(8 * (bps - 1 - k)) }   // big-endian order
+                if isFloat {
+                    let x: Double = bps == 8 ? Double(bitPattern: v) : Double(Float(bitPattern: UInt32(truncatingIfNeeded: v)))
+                    return Int16(max(-32768, min(32767, (x * 32767).rounded())))
+                }
+                let top = Int64(bitPattern: v << UInt64(64 - 8 * bps)) >> 48              // signed, the top 16 bits
+                return Int16(truncatingIfNeeded: bits == 8 ? top : top)
+            }
+            for i in 0..<frames {
+                let at = i * bpf
+                let l = sample(at), rr = ch > 1 ? sample(at + bps) : l
+                out.append(l); out.append(rr)
             }
         }
-        return (out, r.status == .failed ? "the sound stopped early: \(r.error?.localizedDescription ?? "")" : nil)
+        return (out, rate, r.status == .failed ? "the sound stopped early: \(r.error?.localizedDescription ?? "")" : nil)
     }
 
     // MARK: transport
@@ -236,7 +274,7 @@ final class Gang: ObservableObject {
         return Tick(skip: false, l: l, r: r, cap: -1, rf: -1, el: -1)
     }
     /// the sample where source frame n's sound ends (the same formula as web/take_render.html's gang mode)
-    func sampleEnd(_ n: Int) -> Int { Int(Int64(n) * Int64(fpsDen) * Int64(Gang.rate) / Int64(max(1, fpsNum))) }
+    func sampleEnd(_ n: Int) -> Int { Int(Int64(n) * Int64(fpsDen) * Int64(rate) / Int64(max(1, fpsNum))) }
     /// the 1024 samples ending at frame n as butterchurn's time bytes (128 = silence), hex; byte = round(s/32768 * gain * 128 + 128),
     /// exactly as the offline page computes it from the take's wav
     func scope(_ n: Int) -> (String, String) {
@@ -270,7 +308,7 @@ final class Gang: ObservableObject {
     func writeTake(base: String, frames: Int, repeats: [Int], events: [[String: Any]], start: [String: Any], size: String, codec: String, key: Bool) -> String? {
         let inN = (start["in"] as? Int) ?? inF, pre = (start["preroll"] as? Int) ?? 0
         let ws = max(0, sampleEnd(inN - pre) - 1024), we = min(pcm.count / 2, sampleEnd(inN + frames))
-        var wav = Recorder.header(rate: Double(Gang.rate), frames: Int64(max(0, we - ws)))
+        var wav = Recorder.header(rate: Double(rate), frames: Int64(max(0, we - ws)))
         if we > ws { pcm.withUnsafeBytes { raw in if let b = raw.baseAddress { wav.append(Data(bytes: b.advanced(by: ws * 4), count: (we - ws) * 4)) } } }
         let wavName = (base as NSString).lastPathComponent + ".wav"
         do { try wav.write(to: URL(fileURLWithPath: base + ".wav")) } catch { return "the wav: \(error.localizedDescription)" }
@@ -280,7 +318,7 @@ final class Gang: ObservableObject {
         let take: [String: Any] = [
             "format": "vjmantra-gang-1", "app": APP_NAME, "version": VERSION,
             "clip": (base as NSString).lastPathComponent + ".mov", "source": (start["source"] as? String) ?? (url?.path ?? ""), "source_name": name,
-            "fps_num": fpsNum, "fps_den": fpsDen, "rate": Gang.rate, "wav": wavName, "wav_start_sample": ws,
+            "fps_num": fpsNum, "fps_den": fpsDen, "rate": rate, "wav": wavName, "wav_start_sample": ws,
             "in": inN, "out": inN + frames, "frames": frames, "preroll": pre,
             "start_tc": tcText(inN), "source_start_tc": tcStart.text, "source_has_tc": hasTC,
             "start_tc_frames": Int(timecode(at: inN).frames), "tc_quanta": tcStart.quanta, "tc_drop": tcStart.dropFrame,
