@@ -24,7 +24,7 @@ struct MainView: View {
     /// v15 GANG: SOURCE | RECORD side by side under the top bar; nothing floats over the monitors
     private var gangBody: some View {
         VStack(spacing: 0) {
-            TopBar().padding(10).fixedSize(horizontal: false, vertical: true)       // its own height, never stretched
+            TopBar().frame(height: 50).padding(10)                                   // one row high (its ideal height is taller)
             HStack(alignment: .top, spacing: 12) {
                 TransitionBar()
                 HelpLineView().frame(maxWidth: .infinity)
