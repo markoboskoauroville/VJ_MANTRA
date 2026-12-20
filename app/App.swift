@@ -7,7 +7,7 @@
 import SwiftUI
 import AppKit
 
-let VERSION = 9
+let VERSION = 10
 let APP_NAME = "VJ Mantra"
 
 @main
@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Api.shared.start()
         VideoRec.shared.listen()                                  // v8 RECORDER: the socket the stage sends its frames to
         E16Link.shared.start()
+        Launchkey.shared.start()                                  // v10: the Novation Launchkey Mini MK4 25 (Launchkey.swift)
         KnobMouse.shared.start()                                  // the wheel over an on-screen knob turns it (Marko 18:50)
         DispatchQueue.main.async { Audio.shared.startSaved() }       // after the window: the sound may ask for the microphone
         Updater.checkAtStart()
@@ -40,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ n: Notification) {
         Stage.shared.setLive(false)
         E16Link.shared.stop()
+        Launchkey.shared.stop()                                   // back to standalone (9F 0C 00), as Shruti Box leaves it
         E16Hub.shared.releaseAtQuit()
         Audio.shared.stopAll()
     }

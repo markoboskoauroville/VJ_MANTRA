@@ -95,6 +95,7 @@ final class Api {
         s["fps"] = Stage.shared.fps; s["live"] = Stage.shared.live; s["unresolved"] = Stage.shared.unresolved
         s["recording"] = VideoRec.shared.json; s["audio"] = Audio.shared.json
         s["layers"] = Layers.shared.json
+        s["launchkey"] = ["connected": Launchkey.shared.connected, "name": Launchkey.shared.name]
         s["e16"] = ["state": E16Link.shared.state, "connected": E16Link.shared.connected, "holder": E16Owner.holderName() ?? ""]
         return s
     }
@@ -126,6 +127,8 @@ final class Api {
                 "POST /engine": "{engine: 'milkdrop'} (pattern: the VJ5 web module is not in the app yet: 501)",
                 "POST /mutate": "(pattern engine, not in the app yet: 501)",
                 "POST /record": "v8 RECORDER: {on?: true|false (default: flip), layers?: {visualization, pattern, image, text: bool}, size?: '1920x1080'|'1280x720', fps?: 25|30|50|60, format?: 'prores'|'h264', take?: bool} the file from the chosen layers only, into ~/Movies/VJ Mantra/. GET /record: the state (seconds, written, dropped, file)",
+                "GET /launchkey": "v10: the Novation Launchkey: connected, name, shift, the last control, knobs, pads (light colours), the last messages",
+                "POST /launchkey": "{bytes: [0xB0, 85, 64], port?: 0 keys | 1 DAW} the same path as the hardware | {press: 'knob 3'|'pad 12'|'key 60'|'shift'|'mod', value?}",
                 "POST /take": "{on: true|false, name?} a take: take.wav + take.json (every knob move, preset change, gain, layer change on the sound clock) in /Volumes/EXT_1TB/VJ_MANTRA/takes/<stamp>; render it with tools/take_render.py. GET /record: the state",
             ]])
         case ("GET", "/state"): return json(state())
@@ -213,6 +216,14 @@ final class Api {
             return fail("engine 'milkdrop' only: the pattern engine (VJ5 web module) is not in the app yet", 501)
         case ("POST", "/record"): return json(VideoRec.shared.route(r.body))
         case ("GET", "/record"): var j = VideoRec.shared.json; j["ok"] = true; return json(j)
+        case ("GET", "/launchkey"): var j = Launchkey.shared.json; j["ok"] = true; return json(j)
+        case ("POST", "/launchkey"):
+            let lk = Launchkey.shared
+            if let b = r.body["bytes"] as? [NSNumber] { lk.message(b.map { UInt8(truncatingIfNeeded: $0.intValue) }, port: (r.body["port"] as? NSNumber)?.intValue ?? 1, source: "novation-api") }
+            else if let c = r.body["press"] as? String { lk.press(c, value: (r.body["value"] as? NSNumber)?.intValue ?? 127, source: "novation-api") }
+            else { return fail("{bytes, port?} | {press, value?}") }
+            var j = lk.json; j["ok"] = true; j["help"] = HelpLine.shared.line.map { "\($0.device) · \($0.name): \($0.what): \($0.value)" } ?? ""
+            return json(j)
         case ("POST", "/take"):
             let want = (r.body["on"] as? Bool) ?? !Recorder.shared.recording
             if want { if let e = Recorder.shared.start(name: r.body["name"] as? String) { return fail(e) } ; return json(["ok": true, "recording": Recorder.shared.json]) }
