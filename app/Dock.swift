@@ -682,7 +682,7 @@ struct DockContent: View {
         case .scroll:
             GeometryReader { g in
                 ScrollView([.vertical, .horizontal]) {          // reflows down to its minimum width, then scrolls: never cut, never spills
-                    panel.make().padding(8).frame(minWidth: max(0, g.size.width), alignment: .topLeading)
+                    panel.make().padding(8).frame(minWidth: max(0, g.size.width), minHeight: max(0, g.size.height), alignment: .topLeading)
                 }
             }
             .scrollIndicators(.automatic)
