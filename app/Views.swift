@@ -112,7 +112,7 @@ struct E16Face: View {
                 .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.black, in: RoundedRectangle(cornerRadius: 4))
-            Grid(horizontalSpacing: 10, verticalSpacing: 8) {
+            Grid(horizontalSpacing: Style.gap, verticalSpacing: Style.group) {     // v26: gaps 8 between knobs, 16 between rows
                 ForEach(0..<4, id: \.self) { row in
                     GridRow {
                         ForEach(0..<4, id: \.self) { col in

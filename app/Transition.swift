@@ -157,8 +157,7 @@ struct TransitionBar: View {
     }
     private func unitButton(_ u: String) -> some View {
         Button { tr.setUnit(u) } label: {
-            Text(u == "s" ? "sec" : "frames").font(.system(size: 10, weight: .bold)).padding(.horizontal, 6).frame(height: 18)
-                .background(tr.unit == u ? green : Color.white, in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(.black)
+            SwitchFace(text: u == "s" ? "sec" : "frames", on: tr.unit == u, width: u == "s" ? 44 : 64)     // v26: wide enough for both words
         }.buttonStyle(.plain)
     }
 }

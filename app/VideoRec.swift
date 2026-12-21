@@ -319,11 +319,7 @@ private struct Pill: View {
     var enabled = true
     let act: () -> Void
     var body: some View {
-        Button(action: act) {
-            Text(title).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).frame(height: 24)
-                .background(on ? onGreen : Color.white, in: RoundedRectangle(cornerRadius: 5))
-                .foregroundStyle(Color.black)
-        }
+        Button(action: act) { SwitchFace(text: title, on: on) }     // v26: the SWITCH of the one system (off = white outline)
         .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.5)
     }
 }
@@ -334,22 +330,21 @@ struct RecorderPanel: View {
     var body: some View {
         let idle = !rec.recording && !rec.finishing
         VStack(alignment: .leading, spacing: 12) {
-            Text("RECORDER").font(.system(size: 14, weight: .heavy)).tracking(1).foregroundStyle(.white)
             row("Layers") {
-                HStack(spacing: 6) {
+                FlowRow {
                     ForEach(VideoRec.layerNames, id: \.0) { item in
                         Pill(title: item.1, on: rec.layers[item.0] ?? false, enabled: idle) { rec.layers[item.0] = !(rec.layers[item.0] ?? false) }
                     }
                 }
             }
             row("Resolution") {
-                HStack(spacing: 6) { ForEach(VideoRec.sizes, id: \.self) { s in Pill(title: s, on: rec.size == s, enabled: idle) { rec.size = s } } }
+                FlowRow { ForEach(VideoRec.sizes, id: \.self) { s in Pill(title: s, on: rec.size == s, enabled: idle) { rec.size = s } } }
             }
             row("Frame rate") {
-                HStack(spacing: 6) { ForEach(VideoRec.rates, id: \.self) { f in Pill(title: "\(f)", on: rec.fps == f, enabled: idle) { rec.fps = f } } }
+                FlowRow { ForEach(VideoRec.rates, id: \.self) { f in Pill(title: "\(f)", on: rec.fps == f, enabled: idle) { rec.fps = f } } }
             }
             row("Format") {
-                HStack(spacing: 6) { ForEach(VideoRec.formats, id: \.0) { item in Pill(title: item.1, on: rec.format == item.0, enabled: idle) { rec.format = item.0 } } }
+                FlowRow { ForEach(VideoRec.formats, id: \.0) { item in Pill(title: item.1, on: rec.format == item.0, enabled: idle) { rec.format = item.0 } } }
             }
             if rec.format == "prores4444" {
                 row("Alpha") {
@@ -367,10 +362,8 @@ struct RecorderPanel: View {
                 Button {
                     err = Act.run("rec.toggle") as? String ?? ""
                 } label: {
-                    Text(rec.recording ? (rec.finishing ? "SAVING" : "STOP") : "REC")
-                        .font(.system(size: 15, weight: .heavy)).frame(width: 96, height: 34)
-                        .background(rec.recording ? onGreen : Color.white, in: RoundedRectangle(cornerRadius: 6))
-                        .foregroundStyle(Color.black)
+                    if rec.recording { DangerFace(text: rec.finishing ? "SAVING" : "STOP", width: 96) }     // red = recording only
+                    else { SwitchFace(text: "REC", on: false, width: 96) }
                 }
                 .buttonStyle(.plain).disabled(rec.finishing)
                 VStack(alignment: .leading, spacing: 2) {
@@ -385,22 +378,20 @@ struct RecorderPanel: View {
                     Text(rec.file.replacingOccurrences(of: NSHomeDirectory(), with: "~")).font(.system(size: 11)).foregroundStyle(.white.opacity(0.8))
                         .lineLimit(2).textSelection(.enabled)
                     Spacer()
-                    Button("Show") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: rec.file)]) }
-                        .disabled(rec.recording)
+                    Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: rec.file)]) } label: { ActionFace(text: "Show") }
+                        .buttonStyle(.plain).disabled(rec.recording)
                 }
             }
             let msg = err.isEmpty ? rec.note : err
             if !msg.isEmpty { Text(msg).font(.system(size: 11)).foregroundStyle(msg == "saved" ? onGreen : Color.orange) }
             Text("Only the chosen layers go into the file: the E16, the keyboard, the help line and every control are never recorded. A layer fed into the visualization is part of it; switched off here, it is not fed while recording.")
-                .font(.system(size: 10)).foregroundStyle(.white.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 11)).foregroundStyle(.white.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
-        .background(Color(red: 0.07, green: 0.07, blue: 0.08).opacity(0.96))
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.dark)     // v26: the dock gives the padding and the ground
     }
     private func row<C: View>(_ t: String, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(t.uppercased()).font(.system(size: 10, weight: .bold)).tracking(0.8).foregroundStyle(.white.opacity(0.6))
+            Text(t.uppercased()).font(.system(size: 11, weight: .bold)).tracking(0.8).foregroundStyle(.white.opacity(0.6))
             c()
         }
     }

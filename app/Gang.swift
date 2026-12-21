@@ -453,8 +453,7 @@ struct GangScreen: View {
                 small("◀︎◀︎", busy || g.url == nil) { g.pause(); g.seek(g.inF) }
                 small("◀︎ 1", busy || g.url == nil) { g.step(-1) }
                 Button { Act.run("gang.play") } label: {
-                    Text(g.playing ? "PAUSE" : "PLAY").font(.system(size: 13, weight: .heavy)).frame(width: 70, height: 28)
-                        .background(g.playing ? gangGreen : Color.white, in: RoundedRectangle(cornerRadius: 5)).foregroundStyle(Color.black)
+                    SwitchFace(text: g.playing ? "PAUSE" : "PLAY", on: g.playing, width: 70)     // v26: one system
                 }.buttonStyle(.plain).disabled(g.url == nil)
                 small("1 ▶︎", busy || g.url == nil) { g.step(1) }
                 Divider().frame(height: 22)
@@ -464,18 +463,16 @@ struct GangScreen: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("IN \(g.tcText(g.inF))   OUT \(g.tcText(g.outF))").font(.system(size: 11, weight: .semibold).monospacedDigit())
                     Text("\(g.outF - g.inF) frames at \(g.fpsText) fps\(g.hasTC ? "" : " · no time code in the source: 00:00:00:00")")
-                        .font(.system(size: 10).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
+                        .font(.system(size: 11).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
                 }.foregroundStyle(.white)
                 Spacer()
                 Button { Act.run("gang.ganged") } label: {
-                    Text("GANG").font(.system(size: 14, weight: .heavy)).frame(width: 74, height: 30)
-                        .background(g.ganged ? gangGreen : Color.white, in: RoundedRectangle(cornerRadius: 6)).foregroundStyle(Color.black)
+                    SwitchFace(text: "GANG", on: g.ganged, width: 74)
                 }.buttonStyle(.plain).disabled(busy || g.url == nil)
                     .help("GANG: the visualization hears the source's own sound and is drawn once per source frame; REC records on the source's frames")
                 Button { err = Act.run("rec.toggle") as? String ?? "" } label: {
-                    Text(rec.recording ? (rec.finishing ? "SAVING" : "STOP") : "REC").font(.system(size: 14, weight: .heavy)).frame(width: 74, height: 30)
-                        .background(rec.recording ? Color(red: 1, green: 0.23, blue: 0.19) : Color.white, in: RoundedRectangle(cornerRadius: 6))
-                        .foregroundStyle(rec.recording ? Color.white : Color.black)
+                    if rec.recording { DangerFace(text: rec.finishing ? "SAVING" : "STOP", width: 74) }     // red = recording only
+                    else { SwitchFace(text: "REC", on: false, width: 74) }
                 }.buttonStyle(.plain).disabled(rec.finishing || (!g.armed && !rec.recording))
                     .help("REC from IN to OUT on the source's frames (GANG on). The format and layers: the REC panel in the top bar.")
             }
@@ -488,17 +485,16 @@ struct GangScreen: View {
                     }
                     let msg = !err.isEmpty ? err : (!g.note.isEmpty ? g.note : rec.note)
                     if !msg.isEmpty { Text(msg).font(.system(size: 11)).foregroundStyle(msg.hasPrefix("saved") ? gangGreen : Color.orange).lineLimit(2) }
-                    Text(warm.line).font(.system(size: 10)).foregroundStyle(.white.opacity(0.55))
+                    Text(warm.line).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
                 }
                 Spacer()
                 if !clean.line.isEmpty { Text(clean.line).font(.system(size: 11).monospacedDigit()).foregroundStyle(clean.failed ? Color.orange : Color.white.opacity(0.85)).lineLimit(2) }
                 Button { err = Act.run("clean.toggle") as? String ?? "" } label: {
-                    Text(clean.running ? "STOP RENDER" : "RENDER CLEAN TAKE").font(.system(size: 12, weight: .heavy)).padding(.horizontal, 12).frame(height: 28)
-                        .background(clean.running ? gangGreen : Color.white, in: RoundedRectangle(cornerRadius: 5)).foregroundStyle(Color.black)
+                    SwitchFace(text: clean.running ? "STOP RENDER" : "RENDER CLEAN TAKE", on: clean.running)
                 }.buttonStyle(.plain).disabled(busy || rec.lastTake.isEmpty)
                     .help("The last take drawn again from its event list, frame by frame: the same frames, none repeated (\"<take> clean.mov\")")
                 if !rec.lastTake.isEmpty {
-                    Button("Show") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: rec.lastTake)]) }.disabled(busy)
+                    Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: rec.lastTake)]) } label: { ActionFace(text: "Show") }.buttonStyle(.plain).disabled(busy)
                 }
             }
         }
@@ -531,8 +527,7 @@ struct GangScreen: View {
     }
     private func small(_ t: String, _ off: Bool, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
-            Text(t).font(.system(size: 11, weight: .bold)).padding(.horizontal, 8).frame(height: 24)
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.white.opacity(0.7), lineWidth: 1)).foregroundStyle(.white)
+            ActionFace(text: t)     // v26: ACTION (does something once)
         }.buttonStyle(.plain).disabled(off).opacity(off ? 0.4 : 1)
     }
 }

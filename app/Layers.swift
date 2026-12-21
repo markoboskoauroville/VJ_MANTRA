@@ -228,17 +228,16 @@ struct LayersButton: View {
 struct LayersPanel: View {
     @ObservedObject var L = Layers.shared
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+        // v26: the dock scrolls (one plain scroll bar); no second ScrollView inside it
+        VStack(alignment: .leading, spacing: Style.group) {
                 LayerSection(kind: "image", title: "IMAGE", loadTitle: "Load picture…")
                 Divider()
                 LayerSection(kind: "pattern", title: "PATTERN", loadTitle: "Load pattern…")
                 Divider()
                 LayerSection(kind: "text", title: "TEXT", loadTitle: "Load .txt…")
                 Text("Drop a picture, a *.pattern.json or a .txt onto the stage to load it.")
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
-            }.padding(14)
-        }.frame(maxHeight: 640)
+                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
         // strategy 19.12.2026: readable on any picture, a near-solid dark ground like the knob panel (VJ3 solidPanel), never see-through
         .background(Color(red: 0.07, green: 0.07, blue: 0.08).opacity(0.96))
         .environment(\.colorScheme, .dark)
@@ -252,25 +251,25 @@ struct LayerSection: View {
     private var s: LayerState { L[kind] }
     private func put(_ o: [String: Any]) { L.set(kind, o) }
     private func slider(_ label: String, _ v: Double, _ r: ClosedRange<Double>, _ key: String) -> some View {
-        HStack {
-            Text(label).font(.system(size: 11)).frame(width: 58, alignment: .leading)
-            Slider(value: Binding(get: { v }, set: { put([key: $0]) }), in: r)
-            Text(String(format: "%.2f", v)).font(.system(size: 11).monospacedDigit()).frame(width: 34)
+        HStack(spacing: Style.gap) {
+            Text(label).font(.system(size: 12)).frame(width: 70, alignment: .leading)
+            Slider(value: Binding(get: { v }, set: { put([key: $0]) }), in: r).controlSize(.small)
+            Text(String(format: "%.2f", v)).font(Style.value).foregroundStyle(Style.copper).frame(width: 36, alignment: .trailing)
         }
+        .frame(height: Style.dense)
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+        VStack(alignment: .leading, spacing: Style.gap) {
+            // v26: one system: ON/OFF = SWITCH, Load / Didgeridoo = ACTION; the row wraps instead of running past the dock
+            HStack(spacing: Style.gap) {
                 Text(title).font(.system(size: 12, weight: .heavy))
-                Button { put(["on": !s.on]) } label: {
-                    Text(s.on ? "ON" : "OFF").font(.system(size: 11, weight: .heavy)).frame(width: 40, height: 20)
-                        .background(s.on ? Self.green : Color.white, in: RoundedRectangle(cornerRadius: 4))
-                        .foregroundStyle(Color.black)
-                }.buttonStyle(.plain)
-                Spacer()
-                if kind == "pattern" { Button("Didgeridoo") { L.builtInPattern() }.help("The built-in didgeridoo pattern") }
-                Button(loadTitle) { L.pick(kind) }
-                Button { L.clear(kind) } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain).help("Take this layer away")
+                Button { put(["on": !s.on]) } label: { SwitchFace(text: s.on ? "ON" : "OFF", on: s.on, width: 52) }.buttonStyle(.plain)
+                Spacer(minLength: 0)
+                Button { L.clear(kind) } label: { Image(systemName: "xmark.circle").font(.system(size: 14)) }.buttonStyle(.plain).help("Take this layer away")
+            }
+            FlowRow {
+                Button { L.pick(kind) } label: { ActionFace(text: loadTitle) }.buttonStyle(.plain)
+                if kind == "pattern" { Button { L.builtInPattern() } label: { ActionFace(text: "Didgeridoo") }.buttonStyle(.plain).help("The built-in didgeridoo pattern") }
             }
             if kind == "text" {
                 TextField("Text on the picture", text: Binding(get: { s.text }, set: { put(["text": $0]) }), axis: .vertical)
@@ -280,10 +279,10 @@ struct LayerSection: View {
             } else {
                 Text(s.loaded ? s.name : "nothing loaded").font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
-            Picker("", selection: Binding(get: { s.way }, set: { put(["way": $0]) })) {
-                Text("Fed into the visualization").tag("milk")
-                Text("Clean on top").tag("top")
-            }.pickerStyle(.segmented).labelsHidden()
+            FlowRow {     // v26: two switches that wrap (the segmented control was wider than the dock)
+                Button { put(["way": "milk"]) } label: { SwitchFace(text: "Fed into the visualization", on: s.way == "milk") }.buttonStyle(.plain)
+                Button { put(["way": "top"]) } label: { SwitchFace(text: "Clean on top", on: s.way == "top") }.buttonStyle(.plain)
+            }
                 .help("Fed: the preset's own motion smears and spins it (like the didgeridoo). Presets with big shaders hide it; it shows in "
                       + Layers.showsFed.joined(separator: ", ") + ". Clean on top: laid over the picture untouched.")
             slider("Size", s.size, kind == "text" ? 0.02...0.5 : 0.05...2, "size")

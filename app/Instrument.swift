@@ -305,14 +305,15 @@ private let iCopper = Color(red: 0.85, green: 0.52, blue: 0.25)
 struct OnOffButton: View {
     let title: String
     let on: Bool
-    var width: CGFloat = 300
+    var width: CGFloat? = nil          // v26: nil = as wide as the dock (a fixed 300 pushed the Instrument dock sideways)
     let act: () -> Void
     var body: some View {
         Button(action: act) {
-            Text(title).font(.system(size: 10, weight: .heavy)).frame(width: width, height: 22)
-                .background(on ? iGreen : Color.clear, in: RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(on ? Color.clear : Color.white, lineWidth: 1))
-                .foregroundStyle(on ? Color.black : Color.white)
+            Text(title).font(.system(size: 12, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.85)
+                .padding(.horizontal, 10).frame(width: width, height: Style.control).frame(maxWidth: width == nil ? .infinity : nil)
+                .background(on ? Style.green : Color.clear, in: RoundedRectangle(cornerRadius: Style.radius))
+                .overlay(RoundedRectangle(cornerRadius: Style.radius).stroke(on ? Color.clear : Color.white, lineWidth: 1))
+                .foregroundStyle(on ? Color.black : Color.white).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -324,7 +325,7 @@ struct FlatFader: View {
     @Binding var value: Double
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.6)).frame(width: 62, alignment: .leading)
+            Text(title).font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.6)).frame(width: 70, alignment: .leading)
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Rectangle().fill(Color.white.opacity(0.15)).frame(height: 4)
@@ -336,7 +337,7 @@ struct FlatFader: View {
                 .gesture(DragGesture(minimumDistance: 0).onChanged { d in value = max(0, min(1, d.location.x / g.size.width)) })
             }
             .frame(height: 16)
-            Text("\(Int(value * 100))").font(.system(size: 10).monospacedDigit()).foregroundStyle(.white).frame(width: 26, alignment: .trailing)
+            Text("\(Int(value * 100))").font(Style.value).foregroundStyle(Style.copper).frame(width: 30, alignment: .trailing)
         }
     }
 }
@@ -348,47 +349,54 @@ struct InstrumentPanel: View {
     @State private var picking = false
     @State private var outputs: [AudioDev] = []
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: Style.gap) {
+            HStack(spacing: Style.gap) {
                 Button { if ins.list.isEmpty { ins.scan() }; picking.toggle() } label: {
                     HStack {
-                        Text(ins.loading ? "loading…" : (ins.current?.name ?? "choose an instrument")).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                        Spacer()
-                        Image(systemName: "chevron.down").font(.system(size: 9))
+                        Text(ins.loading ? "loading…" : (ins.current?.name ?? "choose an instrument")).font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.down").font(.system(size: 11))
                     }
-                    .padding(.horizontal, 8).frame(height: 24)
-                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.white.opacity(0.3), lineWidth: 1))
+                    .padding(.horizontal, 8).frame(minWidth: 120, maxWidth: .infinity).frame(height: Style.control)
+                    .overlay(RoundedRectangle(cornerRadius: Style.radius).stroke(Color.white.opacity(0.3), lineWidth: 1))
+                    .contentShape(Rectangle())
                     .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
                 .popover(isPresented: $picking) { picker }
-                Button("WINDOW") { ins.openWindow() }.buttonStyle(.plain).font(.system(size: 10, weight: .heavy))
-                    .padding(.horizontal, 6).frame(height: 24).overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.white, lineWidth: 1))
-                    .foregroundStyle(.white).disabled(ins.current == nil).help("The instrument's own window")
-                Button("PANIC") { ins.panic() }.buttonStyle(.plain).font(.system(size: 10, weight: .heavy))
-                    .padding(.horizontal, 6).frame(height: 24).background(Color(red: 0.8, green: 0.2, blue: 0.2), in: RoundedRectangle(cornerRadius: 4))
-                    .foregroundStyle(.white).help("Every note off now")
+                Button { ins.openWindow() } label: { ActionFace(text: "WINDOW") }     // v26: ACTION (does something once)
+                    .buttonStyle(.plain).disabled(ins.current == nil).opacity(ins.current == nil ? 0.4 : 1).help("The instrument's own window")
+                Button { ins.panic() } label: { DangerFace(text: "PANIC") }        // v26: DANGER, the only red button
+                    .buttonStyle(.plain).help("Every note off now")
             }
-            OnOffButton(title: ins.keysPlay ? "KEYS PLAY THE INSTRUMENT" : "KEYS LOAD FAVOURITES", on: ins.keysPlay) { ins.keysPlay.toggle() }
-                .help("The Launchkey's keys and the on-screen keys play the instrument (green) or load favourite visualizations (white). On the Launchkey: Shift + pad 8")
+            // v26: one state, one control: the keys switch lives on the Launchkey dock; here one line and a link to it
+            Button { Dock.shared.show("launchkey") } label: {
+                HStack(spacing: 4) {
+                    Text("Keys:").foregroundStyle(.white.opacity(0.6))
+                    Text(ins.keysPlay ? "play the instrument" : "load favourites").foregroundStyle(ins.keysPlay ? Style.green : Color.white)
+                    Text("· switch on the Launchkey dock").foregroundStyle(Style.copper).underline()
+                }
+                .font(Style.label).lineLimit(1).minimumScaleFactor(0.85).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).help("The Launchkey's keys and the on-screen keys play the instrument (green) or load favourite visualizations (white). On the Launchkey: Shift + pad 8")
             FlatFader(title: "VOLUME", value: $ins.volume)
             OnOffButton(title: "MY PLAYING FEEDS THE VISUALS", on: ins.feeds) { ins.feeds.toggle() }
                 .help("On (green): your instrument's sound goes into what the visuals and the ear hear. Off (white): only you hear it")
             if ins.feeds { FlatFader(title: "HOW MUCH", value: $ins.feedAmount) }
             HStack(spacing: 6) {
-                Text("OUT").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.6))
+                Text("OUT").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.6))
                 Picker("", selection: Binding(get: { ins.output }, set: { ins.setOutput($0) })) {
                     Text("the Mac's output").tag("")
                     ForEach(outputs) { Text($0.name).tag($0.uid) }
                     Text("none (silent)").tag("none")
                 }
-                .labelsHidden().frame(width: 180)
-                Spacer()
+                .labelsHidden().frame(minWidth: 120, maxWidth: 220)
+                Spacer(minLength: 4)
                 Text(ins.latencyMs > 0 ? String(format: "%.1f ms", ins.latencyMs) : "–").font(.system(size: 11, weight: .semibold).monospacedDigit())
                     .foregroundStyle(ins.latencyMs > 0 && ins.latencyMs < 12 ? iGreen : Color.white)
                     .help("From key to speaker: this app's buffer + the device + the plugin")
             }
-            if !ins.problem.isEmpty { Text(ins.problem).font(.system(size: 10)).foregroundStyle(iCopper).lineLimit(2) }
+            if !ins.problem.isEmpty { Text(ins.problem).font(.system(size: 11)).foregroundStyle(iCopper).lineLimit(2) }
         }
         .onAppear { outputs = Audio.devices(input: false) }
     }
