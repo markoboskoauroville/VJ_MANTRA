@@ -23,7 +23,7 @@ struct MainView: View {
         // v21: the gang screen is a dock too (a tab beside the stage); the window's minimum = what its docks need
         let vf = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1440, height: 900)
         let m = dock.minSize
-        stageBody.frame(minWidth: min(vf.width - 40, max(560, m.width + 12)), minHeight: min(vf.height - 40, max(380, m.height + 6)))
+        stageBody.frame(minWidth: min(vf.width - 40, max(560, m.width + 12)), minHeight: min(vf.height - 40, max(380, m.height + 6 + 28)))   // v24: + the 28 pt title strip
     }
     /// v20 DOCKS (Dock.swift): the top bar, then every panel a dock around the stage; nothing floats over the picture
     private var stageBody: some View {

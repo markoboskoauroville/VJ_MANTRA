@@ -483,7 +483,7 @@ final class Dock: ObservableObject {
         return ["layout": tree, "name": layoutName, "controllers_together": controllersTogether, "locked": locked, "min": ["w": minSize.width, "h": minSize.height],
                 "docks": Dock.panels.map { p in ["id": p.id, "title": p.title, "closed": isClosed(p.id), "floating": isFloating(p.id),
                                                  "collapsed": layout.collapsed.contains(p.id)] as [String: Any] },
-                "frames": frames.mapValues { ["x": $0.minX, "y": $0.minY, "w": $0.width, "h": $0.height] }]
+                "frames": frames.filter { k, _ in (layout.root.map { Dock.leafKeys($0) } ?? []).contains(k) }.mapValues { ["x": $0.minX, "y": $0.minY, "w": $0.width, "h": $0.height] }]
     }
 
     /// the door: the same functions as the hand
@@ -648,6 +648,7 @@ struct DockLeaf: View {
                 .onAppear { if !floating { dock.frames[key] = g.frame(in: .global) } }
                 .onChange(of: g.frame(in: .global)) { _, f in if !floating { dock.frames[key] = f } }
                 .onDisappear { if !floating { dock.frames[key] = nil } }
+                .onChange(of: key) { old, _ in if !floating { dock.frames[old] = nil } }   // v24: no stale key after tabs change
         })
         .frame(maxHeight: .infinity, alignment: .top)
     }

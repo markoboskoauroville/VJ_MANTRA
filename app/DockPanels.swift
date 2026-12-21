@@ -313,7 +313,7 @@ extension Dock {
             guard let w = Act.num(b["w"]), let h = Act.num(b["h"]), let win = Debug.mainWindow else { return "w, h?" }
             // v22: never under the window's minimum (setFrame skips it; a hand cannot go there either)
             let vf = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1440, height: 900), m = Dock.shared.minSize
-            let w2 = max(w, min(vf.width - 40, max(560, m.width + 12))), h2 = max(h, min(vf.height - 40, max(380, m.height + 6)) + 28)
+            let w2 = max(w, min(vf.width - 40, max(560, m.width + 12))), h2 = max(h, min(vf.height - 40, max(380, m.height + 6 + 28)))
             var f = win.frame; let top = f.maxY
             f.size = win.frameRect(forContentRect: NSRect(x: 0, y: 0, width: w2, height: h2)).size
             f.origin.y = top - f.height
