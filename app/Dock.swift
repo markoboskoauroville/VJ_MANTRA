@@ -65,14 +65,14 @@ final class Dock: ObservableObject {
         DockPanel(id: "launchkey", title: "LAUNCHKEY", min: CGSize(width: 360, height: 170), fit: .scale(min: 0.5, max: 1.6)) { AnyView(LaunchkeyFace()) },
         DockPanel(id: "e16", title: "E16", min: CGSize(width: 200, height: 220), fit: .scale(min: 0.5, max: 1.6)) { AnyView(E16Face()) },
         DockPanel(id: "nowplaying", title: "NOW PLAYING", min: CGSize(width: 260, height: 120), fit: .scroll) { AnyView(NowPlayingPanel()) },
-        DockPanel(id: "instrument", title: "INSTRUMENT", min: CGSize(width: 260, height: 120), fit: .scroll) { AnyView(InstrumentPanel()) },
+        DockPanel(id: "instrument", title: "INSTRUMENT", min: CGSize(width: 340, height: 120), fit: .scroll) { AnyView(InstrumentPanel()) },
         DockPanel(id: "transition", title: "TRANSITION", min: CGSize(width: 260, height: 50), fit: .scale(min: 0.6, max: 1.0)) { AnyView(TransitionBar()) },
         DockPanel(id: "help", title: "HELP LINE", min: CGSize(width: 200, height: 40), fit: .scroll) { AnyView(HelpLineView()) },
         // v21 (step 3): the top bar as three docks, the popovers and the gang screen as docks, the preset browser, debug
         DockPanel(id: "presets", title: "PRESETS", min: CGSize(width: 300, height: 52), fit: .wrap) { AnyView(PresetBar()) },
         DockPanel(id: "sound", title: "SOUND", min: CGSize(width: 300, height: 52), fit: .wrap) { AnyView(SoundBar()) },
         DockPanel(id: "switches", title: "SWITCHES", min: CGSize(width: 300, height: 52), fit: .wrap) { AnyView(SwitchBar()) },
-        DockPanel(id: "layers", title: "LAYERS", min: CGSize(width: 300, height: 160), fit: .scroll) { AnyView(LayersPanel()) },
+        DockPanel(id: "layers", title: "LAYERS", min: CGSize(width: 350, height: 160), fit: .scroll) { AnyView(LayersPanel()) },
         DockPanel(id: "recorder", title: "RECORDER", min: CGSize(width: 340, height: 160), fit: .scroll) { AnyView(RecorderPanel()) },
         DockPanel(id: "gang", title: "GANG", min: CGSize(width: 480, height: 280), fit: .fill) { AnyView(GangScreen()) },
         DockPanel(id: "browser", title: "PRESET BROWSER", min: CGSize(width: 320, height: 240), fit: .fill) { AnyView(BrowserDockView()) },
@@ -90,6 +90,8 @@ final class Dock: ObservableObject {
     @Published var hover: (key: String, zone: DockZone)?
     /// leaf key -> frame in the main window (SwiftUI global points), refreshed as they draw
     var frames: [String: CGRect] = [:]
+    /// v25: panel id -> the size its content wants (scroll: its ideal size; wrap: its height at the dock's width), for the sizes check
+    var content: [String: CGSize] = [:]
     var rootFrame: CGRect = .zero
     private var windows: [String: DockWindow] = [:]
     /// the tree as it was when a dock was closed: showing it again puts it back in its place if nothing else moved since
@@ -483,7 +485,8 @@ final class Dock: ObservableObject {
         return ["layout": tree, "name": layoutName, "controllers_together": controllersTogether, "locked": locked, "min": ["w": minSize.width, "h": minSize.height],
                 "docks": Dock.panels.map { p in ["id": p.id, "title": p.title, "closed": isClosed(p.id), "floating": isFloating(p.id),
                                                  "collapsed": layout.collapsed.contains(p.id)] as [String: Any] },
-                "frames": frames.filter { k, _ in (layout.root.map { Dock.leafKeys($0) } ?? []).contains(k) }.mapValues { ["x": $0.minX, "y": $0.minY, "w": $0.width, "h": $0.height] }]
+                "frames": frames.filter { k, _ in (layout.root.map { Dock.leafKeys($0) } ?? []).contains(k) }.mapValues { ["x": $0.minX, "y": $0.minY, "w": $0.width, "h": $0.height] },
+                "content": content.mapValues { ["w": $0.width, "h": $0.height] }]
     }
 
     /// the door: the same functions as the hand
@@ -733,6 +736,18 @@ struct DockTitleBar: View {
     }
 }
 
+/// v25: reports a dock content's own size to Dock.content (not published: it never redraws anything)
+struct ContentProbe: View {
+    let id: String
+    var body: some View {
+        GeometryReader { g in
+            Color.clear
+                .onAppear { Dock.shared.content[id] = g.size }
+                .onChange(of: g.size) { _, s in Dock.shared.content[id] = s }
+        }
+    }
+}
+
 /// the content in its dock: fill, scale as one drawing (proportions kept, scroll below the smallest scale), or reflow + scroll
 struct DockContent: View {
     let panel: DockPanel
@@ -748,13 +763,14 @@ struct DockContent: View {
                 // forever (v22 hung the main thread). Rows reflow; the rest scrolls by wheel.
                 ScrollView(.vertical) {
                     panel.make().padding(Style.pad).frame(width: max(1, floor(g.size.width)), alignment: .topLeading)
+                        .background(ContentProbe(id: panel.id))
                 }
                 .scrollIndicators(.never)
             }
         case .scroll:
             GeometryReader { g in
                 ScrollView([.vertical, .horizontal]) {          // reflows down to its minimum width, then scrolls: never cut, never spills
-                    panel.make().padding(Style.pad).frame(minWidth: max(0, g.size.width), minHeight: max(0, g.size.height), alignment: .topLeading)
+                    panel.make().padding(Style.pad).background(ContentProbe(id: panel.id)).frame(minWidth: max(0, g.size.width), minHeight: max(0, g.size.height), alignment: .topLeading)
                 }
             }
             .scrollIndicators(.automatic)
