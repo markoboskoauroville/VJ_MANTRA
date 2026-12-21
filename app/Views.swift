@@ -28,7 +28,7 @@ struct MainView: View {
     /// v20 DOCKS (Dock.swift): the top bar, then every panel a dock around the stage; nothing floats over the picture
     private var stageBody: some View {
         ZStack {
-            Color.black
+            Color.black.ignoresSafeArea()                // v25: also under the 28 pt title strip (a window shot showed it white)
             // v21: the top bar is three docks (PRESETS, SOUND, SWITCHES); the window's own title bar is hidden, 28 pt kept for its keys
             DockArea().padding(.horizontal, 6).padding(.bottom, 6).padding(.top, 28)
             .opacity(ui.search ? 0 : 1)

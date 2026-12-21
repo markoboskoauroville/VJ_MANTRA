@@ -79,6 +79,7 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
     }
     // v16 DEBUG LAYER: frame timings (GET /debug/timing) and the stage's picture for /debug/shot
     private var tickMs: [Double] = []
+    private var tickLog: [(t: Double, ms: Double)] = []      // v25: each answered tick with its time, for a fresh window (timingWindow)
     private var skippedAt: [Double] = []
     private(set) var ticks = 0, skipped = 0
     private var shotWaiters: [(NSImage?) -> Void] = []
@@ -97,10 +98,15 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
         let w = shotWaiters; shotWaiters = []; w.forEach { $0(img) }
     }
     var timing: [String: Any] {
-        let s = tickMs.sorted(), now = CACurrentMediaTime()
+        timingWindow(nil)
+    }
+    /// v25: the stats of the ticks answered in the last `last` seconds only (nil = the last 300 ticks); not named timing(...): Any-typed literals then pick the method (the "(Function)" of v16)
+    func timingWindow(_ last: Double?) -> [String: Any] {
+        let now = CACurrentMediaTime()
+        let s = (last.map { w in tickLog.filter { now - $0.t < w }.map { $0.ms } } ?? tickMs).sorted()
         let p95 = s.isEmpty ? 0 : s[min(s.count - 1, Int(Double(s.count) * 0.95))]
         return ["fps": fps, "tick_hz": tickHz, "ticks": ticks, "skipped": skipped, "skipped_10s": skippedAt.filter { now - $0 < 10 }.count,
-                "tick_ms_mean": s.isEmpty ? 0 : s.reduce(0, +) / Double(s.count), "tick_ms_p95": p95, "tick_ms_max": s.last ?? 0,
+                "tick_ms_mean": s.isEmpty ? 0 : s.reduce(0, +) / Double(s.count), "tick_ms_p95": p95, "tick_ms_max": s.isEmpty ? 0.0 : s[s.count - 1], "window_s": last ?? 0, "answered": s.count,
                 "note": "tick = Swift asks the page for one frame until the page answers (render + readback); skipped = a tick that found the last frame still running"]
     }
     private func tick() {
@@ -127,6 +133,7 @@ final class Stage: NSObject, ObservableObject, WKNavigationDelegate {
             guard let s = self else { return }
             s.inflight = false
             s.tickMs.append((CACurrentMediaTime() - t0) * 1000); if s.tickMs.count > 300 { s.tickMs.removeFirst(s.tickMs.count - 300) }
+            s.tickLog.append((CACurrentMediaTime(), s.tickMs[s.tickMs.count - 1])); if s.tickLog.count > 900 { s.tickLog.removeFirst(s.tickLog.count - 900) }
             if let str = res as? String, str.contains("\"shot\":\"data:"), let j = Stage.obj(str), let u = j["shot"] as? String { s.gotShot(u) }
             s.cnt += 1
             let dt = Date().timeIntervalSince(s.cntAt)

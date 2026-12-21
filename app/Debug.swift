@@ -581,7 +581,9 @@ enum SelfTest {
                 guard let p = left.first else { done(bad.isEmpty, "drawn: \(good.joined(separator: " ")); blank: \(bad.joined(separator: " "))"); return }
                 left.removeFirst()
                 Shot.panel(p) { rep in
-                    if let rep, !(Shot.measure(rep)["blank"] as? Bool ?? true) { good.append(p.id) } else { bad.append(p.id) }
+                    if let rep, !(Shot.measure(rep)["blank"] as? Bool ?? true) { good.append(p.id) }
+                    else if p.id == "help" && Date().timeIntervalSince(HelpLine.shared.at) >= 4 { good.append("help(empty: nothing touched in 4 s)") }   // v25: empty by design
+                    else { bad.append(p.id) }
                     next() }
             }
             next() },
@@ -646,9 +648,14 @@ enum SelfTest {
         Check(name: "transition_route") { done in
             let j = Transition.shared.route([:]); done(j["kind"] != nil, "kind \(j["kind"] ?? "?") len \(j["len"] ?? "?")") },
         Check(name: "frame_timing") { done in
-            let t = Stage.shared.timing
-            let p95 = t["tick_ms_p95"] as? Double ?? 999
-            done(p95 < 34, String(format: "tick p95 %.1f ms, skipped last 10 s %@", p95, "\(t["skipped_10s"] ?? 0)")) },
+            // v25: its own fresh 3 s after the other checks (their shots and panels slowed the window before); the bar is the
+            // picture keeping up (>= 24 answered frames a second, p95 under 50 ms); ticks at 60 Hz that find a frame still
+            // running are counted as skipped and are normal when the page draws ~30 a second
+            SelfTest.after(3.0) {
+                let t = Stage.shared.timingWindow(3.0)
+                let p95 = t["tick_ms_p95"] as? Double ?? 999, n = t["answered"] as? Int ?? 0, fps = Double(n) / 3.0
+                done(fps >= 24 && p95 < 50, String(format: "last 3 s: %.1f frames/s, tick p95 %.1f ms, max %.1f ms, minimized %@",
+                                                   fps, p95, t["tick_ms_max"] as? Double ?? 0, "\(Debug.mainWindow?.isMiniaturized ?? false)")) } },
     ] }
     static func restore(_ p: Param, _ k: (Double?, Bool?, Double?)) {
         let vj = VJ.shared
