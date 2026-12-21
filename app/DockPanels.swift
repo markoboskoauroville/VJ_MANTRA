@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 /// prev, the preset menu, search, next, back / forward
 struct PresetBar: View {
     var body: some View {
-        HStack(spacing: 8) {
+        FlowRow {
             Button { Act.run("preset.prev") } label: { Image(systemName: "chevron.left").frame(width: 20, height: 28) }.buttonStyle(.plain)
                 .help("The visualization before")
             PresetMenu()
@@ -22,7 +22,6 @@ struct PresetBar: View {
                 .help("The next visualization")
             HistoryArrows()
         }
-        .frame(height: 28)
     }
 }
 
@@ -65,7 +64,7 @@ struct SoundBar: View {
     @State private var outputs: [AudioDev] = []
     @State private var apps: [(String, String)] = []
     var body: some View {
-        HStack(spacing: 8) {
+        FlowRow {
             Menu {
                 Section("Input device") { ForEach(inputs) { d in Button(d.name) { audio.setSource("dev:" + d.uid) } } }
                 Section("An app's own sound") { ForEach(apps, id: \.0) { a in Button(a.1) { audio.setSource("app:" + a.0) } } }
@@ -84,7 +83,6 @@ struct SoundBar: View {
             }.help("Pass-through level")
             if !audio.problem.isEmpty { Text(audio.problem).font(.system(size: 11)).foregroundStyle(Color.red).lineLimit(1) }
         }
-        .frame(height: 28)
         .onAppear(perform: reload)
         .onHover { if $0 { reload() } }
     }
@@ -96,7 +94,7 @@ struct SwitchBar: View {
     @ObservedObject var stage = Stage.shared
     @ObservedObject var e16 = E16Link.shared
     var body: some View {
-        HStack(spacing: 8) {
+        FlowRow {
             E16Badge(connected: e16.connected) { E16Link.shared.refresh(now: true) }
             Text(String(format: "%.0f fps", stage.fps)).font(.system(size: 11).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
                 .frame(width: 44)
@@ -109,7 +107,6 @@ struct SwitchBar: View {
             NovationButton()
             SkinButton()
         }
-        .frame(height: 28)
     }
 }
 
@@ -314,8 +311,11 @@ extension Dock {
             Dock.shared.controllers(Act.flag(b["on"], !Dock.shared.controllersTogether)); return Dock.shared.controllersTogether },
         Act.A(name: "window.size", args: "w, h (points)", control: "drag the window's edge") { b in
             guard let w = Act.num(b["w"]), let h = Act.num(b["h"]), let win = Debug.mainWindow else { return "w, h?" }
+            // v22: never under the window's minimum (setFrame skips it; a hand cannot go there either)
+            let vf = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1440, height: 900), m = Dock.shared.minSize
+            let w2 = max(w, min(vf.width - 40, max(560, m.width + 12))), h2 = max(h, min(vf.height - 40, max(380, m.height + 6)) + 28)
             var f = win.frame; let top = f.maxY
-            f.size = win.frameRect(forContentRect: NSRect(x: 0, y: 0, width: w, height: h)).size
+            f.size = win.frameRect(forContentRect: NSRect(x: 0, y: 0, width: w2, height: h2)).size
             f.origin.y = top - f.height
             win.setFrame(f, display: true); return ["w": win.contentLayoutRect.width, "h": win.contentLayoutRect.height] },
     ]

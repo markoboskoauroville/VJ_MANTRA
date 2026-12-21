@@ -39,7 +39,7 @@ struct DockLayout: Codable, Equatable {
 enum DockZone: String { case left, right, top, bottom, center }
 
 /// how a dock's content meets its space: fill it, scale as one drawing (keeping proportions), or reflow + scroll
-enum DockFit { case fill, scale(min: CGFloat, max: CGFloat), scroll }
+enum DockFit { case fill, scale(min: CGFloat, max: CGFloat), scroll, wrap }   // wrap (v22): rows reflow to the width, then scroll down
 
 struct DockPanel {
     let id: String
@@ -69,9 +69,9 @@ final class Dock: ObservableObject {
         DockPanel(id: "transition", title: "TRANSITION", min: CGSize(width: 260, height: 50), fit: .scale(min: 0.6, max: 1.0)) { AnyView(TransitionBar()) },
         DockPanel(id: "help", title: "HELP LINE", min: CGSize(width: 200, height: 40), fit: .scroll) { AnyView(HelpLineView()) },
         // v21 (step 3): the top bar as three docks, the popovers and the gang screen as docks, the preset browser, debug
-        DockPanel(id: "presets", title: "PRESETS", min: CGSize(width: 300, height: 36), fit: .scroll) { AnyView(PresetBar()) },
-        DockPanel(id: "sound", title: "SOUND", min: CGSize(width: 300, height: 36), fit: .scroll) { AnyView(SoundBar()) },
-        DockPanel(id: "switches", title: "SWITCHES", min: CGSize(width: 300, height: 36), fit: .scroll) { AnyView(SwitchBar()) },
+        DockPanel(id: "presets", title: "PRESETS", min: CGSize(width: 300, height: 52), fit: .wrap) { AnyView(PresetBar()) },
+        DockPanel(id: "sound", title: "SOUND", min: CGSize(width: 300, height: 52), fit: .wrap) { AnyView(SoundBar()) },
+        DockPanel(id: "switches", title: "SWITCHES", min: CGSize(width: 300, height: 52), fit: .wrap) { AnyView(SwitchBar()) },
         DockPanel(id: "layers", title: "LAYERS", min: CGSize(width: 300, height: 160), fit: .scroll) { AnyView(LayersPanel()) },
         DockPanel(id: "recorder", title: "RECORDER", min: CGSize(width: 340, height: 160), fit: .scroll) { AnyView(RecorderPanel()) },
         DockPanel(id: "gang", title: "GANG", min: CGSize(width: 480, height: 280), fit: .fill) { AnyView(GangScreen()) },
@@ -115,7 +115,12 @@ final class Dock: ObservableObject {
         l.floating = l.floating.filter { known.contains($0.key) }
         l.closed = l.closed.filter { known.contains($0) }
         let placed = Set((l.root?.ids ?? []) + Array(l.floating.keys) + l.closed)
-        for p in panels where !placed.contains(p.id) {
+        let bars = ["presets", "sound", "switches"]
+        if !closeNew, bars.allSatisfy({ !placed.contains($0) }), let r = l.root {   // v22: a v20 layout: the top bar's docks on top
+            l.root = .split(vertical: true, kids: [topStrip, r], sizes: [0.08, 0.92])
+        }
+        let placed2 = Set((l.root?.ids ?? []) + Array(l.floating.keys) + l.closed)
+        for p in panels where !placed2.contains(p.id) {
             if closeNew || startClosed.contains(p.id) { l.closed.append(p.id) }
             else { l.root = inserting(p.id, into: l.root, target: "@root", zone: .right) }
         }
@@ -635,8 +640,8 @@ struct DockLeaf: View {
         }
         .frame(maxHeight: collapsed ? dockTitleH : .infinity, alignment: .top)
         .background(Color(red: 0.07, green: 0.065, blue: 0.06))
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.10), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: Style.dockRadius))
+        .overlay(RoundedRectangle(cornerRadius: Style.dockRadius).stroke(Color.white.opacity(0.10), lineWidth: 1))
         .overlay { if !floating, let h = dock.hover, h.key == key { DropZoneMark(zone: h.zone, edge: false) } }
         .background(GeometryReader { g in
             Color.clear
@@ -688,7 +693,7 @@ struct DockTitleBar: View {
             ForEach(ids, id: \.self) { id in
                 let on = id == active
                 Text(Dock.panel(id)?.title ?? id)
-                    .font(.system(size: 11, weight: .bold)).tracking(0.6).lineLimit(1)
+                    .font(Style.title).tracking(0.66).lineLimit(1)
                     .foregroundStyle(on ? Color.white : Color.white.opacity(0.5))
                     .padding(.vertical, 4)
                     .overlay(alignment: .bottom) { if ids.count > 1 && on { Rectangle().fill(dockCopper).frame(height: 2) } }
@@ -736,10 +741,17 @@ struct DockContent: View {
             panel.make()
         case .scale(let lo, let hi):
             FitScale(lo: lo, hi: hi) { panel.make() }
+        case .wrap:
+            GeometryReader { g in
+                ScrollView(.vertical) {
+                    panel.make().padding(Style.pad).frame(width: max(1, g.size.width), alignment: .topLeading)
+                }
+            }
+            .scrollIndicators(.automatic)
         case .scroll:
             GeometryReader { g in
                 ScrollView([.vertical, .horizontal]) {          // reflows down to its minimum width, then scrolls: never cut, never spills
-                    panel.make().padding(8).frame(minWidth: max(0, g.size.width), minHeight: max(0, g.size.height), alignment: .topLeading)
+                    panel.make().padding(Style.pad).frame(minWidth: max(0, g.size.width), minHeight: max(0, g.size.height), alignment: .topLeading)
                 }
             }
             .scrollIndicators(.automatic)

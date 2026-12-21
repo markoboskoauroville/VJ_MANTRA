@@ -151,8 +151,7 @@ struct SkinButton: View {
             }
         } label: {
             // the same size and style as the TOP button: 38 x 24, bold monospaced 11, grey
-            Text("SKIN").font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(sk.dim)
-                .frame(width: 38, height: 24).contentShape(Rectangle())
+            SwitchFace(text: "SKIN", on: false, width: 52)                  // v22: one switch look (it opens a menu)
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel("Skin").accessibilityIdentifier("skin")

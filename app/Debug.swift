@@ -394,7 +394,7 @@ final class Debug {
     static let shared = Debug()
     let started = Date()
     static var mainWindow: NSWindow? {
-        NSApp.windows.first { !($0 is NSPanel) && $0.styleMask.contains(.titled) && $0.frame.width >= 600 && $0.title.hasPrefix("VJ Mantra") }
+        NSApp.windows.first { !($0 is NSPanel) && $0.styleMask.contains(.titled) && $0.title.hasPrefix("VJ Mantra") }   // v22: any width
             ?? NSApp.windows.first { !($0 is NSPanel) && $0.styleMask.contains(.titled) && $0.frame.width >= 600 }
     }
     static var build: String { Bundle.main.object(forInfoDictionaryKey: "VJBuild") as? String ?? "" }

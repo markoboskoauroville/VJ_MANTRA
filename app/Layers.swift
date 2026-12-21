@@ -218,10 +218,7 @@ struct LayersButton: View {
     @ObservedObject var ui = UIState.shared
     var body: some View {
         Button { Act.run("layers.panel") } label: {
-            Text("LAYERS").font(.system(size: 12, weight: .heavy)).frame(width: 66, height: 22)
-                .background(L.anyOn ? Color(red: 0.2, green: 0.82, blue: 0.48) : Color.clear, in: RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(L.anyOn ? Color.clear : Color.white, lineWidth: 1))
-                .foregroundStyle(L.anyOn ? Color.black : Color.white)
+            SwitchFace(text: "LAYERS", on: L.anyOn, width: 66)
         }
         .buttonStyle(.plain)
         .help("A picture, a pattern or text in the picture. Load here, or drop the file onto the stage.")

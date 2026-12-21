@@ -108,7 +108,7 @@ struct E16Face: View {
         VStack(alignment: .leading, spacing: 8) {
             if let h = hovered { KnobHelp(index: h, param: h < 15 ? pg?.knobs[h] : nil) }
             // the OLED: the title line, white on black, as the device has it
-            Text(look.title).font(.system(size: 13, weight: .bold, design: .monospaced))
+            Text(look.title).font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.black, in: RoundedRectangle(cornerRadius: 4))
@@ -145,7 +145,8 @@ struct KnobCell: View {
         let dim = param.map { vj.dimmed($0) } ?? false             // VJ3: Echo size / Echo mirror do nothing while Echo is 0
         let hot = mouse.hovered == index                          // Marko 19:35: the knob the wheel / drag will move, clearly lit
         let m = Double(max(1, colour.max() ?? 1))                 // brightest channel to full: the hue of the page, lit
-        let c = Color(red: Double(colour[0]) / m, green: Double(colour[1]) / m, blue: Double(colour[2]) / m).opacity(on || hot ? 1 : 0.35)
+        // v22: knob 16 (the visualization selector) copper like the others: its caption says what it is, not a red ring
+        let c = (index == 15 ? Style.copper : Color(red: Double(colour[0]) / m, green: Double(colour[1]) / m, blue: Double(colour[2]) / m)).opacity(on || hot ? 1 : 0.35)
         VStack(spacing: 3) {
             ZStack {
                 Circle().trim(from: 0.125, to: 0.875).stroke(Color.white.opacity(0.10), style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(90))
@@ -159,9 +160,9 @@ struct KnobCell: View {
             .frame(width: 50, height: 50)
             // VJ3: the plain word on screen (Marko: "what does CX mean"); the 4-letter code is the hardware OLED's only
             Text(index == 15 ? "Visualization" : (param.map { $0.word.isEmpty ? $0.label : $0.word } ?? " "))
-                .font(.system(size: 10, weight: hot ? .heavy : .bold)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(hot || on ? .white : .white.opacity(0.7))
-            Text(param.map { VJ.fmt(vj.value($0), $0) } ?? (index == 15 ? "\(vj.presetIx + 1)/\(vj.presetCount)" : " "))
-                .font(.system(size: 9).monospacedDigit()).foregroundStyle(Color(red: 0.85, green: 0.6, blue: 0.4)).lineLimit(1)   // copper
+                .font(.system(size: 11, weight: hot ? .heavy : .bold)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(hot || on ? .white : .white.opacity(0.7))
+            Text(dim ? "Echo is 0" : (param.map { VJ.fmt(vj.value($0), $0) } ?? (index == 15 ? "\(vj.presetIx + 1)/\(vj.presetCount)" : " ")))
+                .font(.system(size: 11).monospacedDigit()).foregroundStyle(Color(red: 0.85, green: 0.6, blue: 0.4)).lineLimit(1)   // copper
         }
         .opacity(dim && !hot ? 0.5 : 1)
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(hot ? 0.10 : 0)))

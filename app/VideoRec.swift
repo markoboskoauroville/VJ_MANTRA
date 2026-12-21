@@ -304,11 +304,8 @@ struct RecButton: View {
     @ObservedObject var ui = UIState.shared
     var body: some View {
         Button { Act.run("rec.panel") } label: {
-            Text(rec.recording ? String(format: "REC %d:%02d", Int(rec.seconds) / 60, Int(rec.seconds) % 60) : "REC")
-                .font(.system(size: 12, weight: .heavy).monospacedDigit()).frame(width: 74, height: 22)
-                .background(rec.recording ? onGreen : Color.clear, in: RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(rec.recording ? Color.clear : Color.white, lineWidth: 1))
-                .foregroundStyle(rec.recording ? Color.black : Color.white)
+            if rec.recording { DangerFace(text: String(format: "REC %d:%02d", Int(rec.seconds) / 60, Int(rec.seconds) % 60), width: 74) }
+            else { SwitchFace(text: "REC", on: false, width: 74) }
         }
         .buttonStyle(.plain)
         .help("The recorder: choose the layers, the resolution and the frame rate, then REC. Only the picture is recorded, never the controls.")

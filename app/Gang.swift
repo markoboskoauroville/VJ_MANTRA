@@ -401,10 +401,7 @@ struct GangButton: View {
     @ObservedObject var g = Gang.shared
     var body: some View {
         Button { Act.run("gang.screen") } label: {
-            Text("GANG").font(.system(size: 12, weight: .heavy)).frame(width: 52, height: 22)
-                .background(g.screen ? gangGreen : Color.clear, in: RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(g.screen ? Color.clear : Color.white, lineWidth: 1))
-                .foregroundStyle(g.screen ? Color.black : Color.white)
+            SwitchFace(text: "GANG", on: g.screen, width: 52)
         }.buttonStyle(.plain)
             .help("The GANG screen: SOURCE (your edited video) | RECORD (the visualization); GANG locks them frame for frame")
     }

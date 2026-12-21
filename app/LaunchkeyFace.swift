@@ -31,8 +31,8 @@ struct LaunchkeyFace: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 1) {                       // its display
-                    Text(lk.screen.0).font(.system(size: 11, weight: .bold, design: .monospaced))
-                    Text(lk.screen.1).font(.system(size: 11, design: .monospaced)).opacity(0.8)
+                    Text(lk.screen.0).font(.system(size: 11, weight: .semibold))
+                    Text(lk.screen.1).font(.system(size: 11, weight: .medium)).opacity(0.8)
                 }
                 .foregroundStyle(.white).lineLimit(1).frame(width: 150, alignment: .leading)
                 .padding(.horizontal, 7).padding(.vertical, 4).background(Color.black, in: RoundedRectangle(cornerRadius: 4))
@@ -170,14 +170,18 @@ struct LaunchkeyFace: View {
     private func pad(_ i: Int) -> some View {
         _ = layers.image; _ = lib.history                                   // redraw when these change
         let c = lk.padLight(i), (title, sub) = padLabel(i), on = lit("pad \(i + 1)")
-        let dark = c == Launchkey.white || c == Launchkey.green
+        // v22 look pass: the screen pads in the three kinds (the hardware's own lights are unchanged): parameter pads and
+        // Pattern / Image / Text = SWITCH (green on, white outline off), Back .. Next vis = ACTION, REC = red while recording
+        let kind: Int = i < 8 ? (sub == "on" ? 1 : 0) : (i < 12 ? 2 : (i < 15 ? (c == Launchkey.green ? 1 : 0) : (rec.recording ? 3 : 0)))
+        let fill: Color = [Color.clear, Style.green, Style.action, Style.danger][kind]
         return VStack(spacing: 0) {
-            Text(title).font(.system(size: 9, weight: .bold)).lineLimit(1)
-            if !sub.isEmpty { Text(sub).font(.system(size: 8)) }
+            Text(title).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.85)
+            if !sub.isEmpty { Text(sub).font(.system(size: 11)) }
         }
-        .foregroundStyle(dark ? Color.black : Color.white)
+        .foregroundStyle(kind == 1 ? Color.black : Color.white)
         .frame(width: 62, height: 30)
-        .background(LaunchkeyFace.colour(c), in: RoundedRectangle(cornerRadius: 4))
+        .background(fill, in: RoundedRectangle(cornerRadius: Style.radius))
+        .overlay(RoundedRectangle(cornerRadius: Style.radius).stroke(kind == 0 ? Color.white : Color.clear, lineWidth: 1))
         .overlay(RoundedRectangle(cornerRadius: 4).stroke(on ? lkCopper : .clear, lineWidth: 3))
         .scaleEffect(on ? 0.94 : 1)
         .onTapGesture { lk.press("pad \(i + 1)") }
@@ -245,10 +249,7 @@ struct NovationButton: View {
     @ObservedObject var lk = Launchkey.shared
     var body: some View {
         Button { Act.run("novation.face") } label: {
-            Text("NOVATION").font(.system(size: 12, weight: .heavy)).frame(width: 86, height: 22)
-                .background(lk.showFace ? lkGreen : Color.clear, in: RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(lk.showFace ? Color.clear : Color.white, lineWidth: 1))
-                .foregroundStyle(lk.showFace ? Color.black : Color.white)
+            SwitchFace(text: "NOVATION", on: lk.showFace, width: 86)
         }
         .buttonStyle(.plain)
         .help("The on-screen Launchkey: every control labelled, lit when touched, clickable")
