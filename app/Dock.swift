@@ -743,11 +743,13 @@ struct DockContent: View {
             FitScale(lo: lo, hi: hi) { panel.make() }
         case .wrap:
             GeometryReader { g in
+                // the width is fixed and the scroll bar never takes width: a bar that came and went re-wrapped the rows
+                // forever (v22 hung the main thread). Rows reflow; the rest scrolls by wheel.
                 ScrollView(.vertical) {
-                    panel.make().padding(Style.pad).frame(width: max(1, g.size.width), alignment: .topLeading)
+                    panel.make().padding(Style.pad).frame(width: max(1, floor(g.size.width)), alignment: .topLeading)
                 }
+                .scrollIndicators(.never)
             }
-            .scrollIndicators(.automatic)
         case .scroll:
             GeometryReader { g in
                 ScrollView([.vertical, .horizontal]) {          // reflows down to its minimum width, then scrolls: never cut, never spills
