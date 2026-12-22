@@ -65,7 +65,7 @@ final class Dock: ObservableObject {
         DockPanel(id: "stage", title: "STAGE", min: CGSize(width: 320, height: 180), fit: .fill) { AnyView(StageDockView()) },
         DockPanel(id: "launchkey", title: "LAUNCHKEY", min: CGSize(width: 360, height: 170), fit: .scale(min: 0.5, max: 1.6)) { AnyView(LaunchkeyFace()) },
         DockPanel(id: "e16", title: "E16", min: CGSize(width: 200, height: 220), fit: .scale(min: 0.5, max: 1.6)) { AnyView(E16Face()) },
-        DockPanel(id: "nowplaying", title: "NOW PLAYING", min: CGSize(width: 260, height: 120), fit: .scroll) { AnyView(NowPlayingPanel()) },
+        DockPanel(id: "nowplaying", title: "NOW PLAYING", min: CGSize(width: 340, height: 120), fit: .scroll) { AnyView(NowPlayingPanel()) },
         DockPanel(id: "instrument", title: "INSTRUMENT", min: CGSize(width: 340, height: 120), fit: .scroll) { AnyView(InstrumentPanel()) },
         DockPanel(id: "transition", title: "TRANSITION", min: CGSize(width: 260, height: 50), fit: .scale(min: 0.6, max: 1.0)) { AnyView(TransitionBar()) },
         DockPanel(id: "help", title: "HELP LINE", min: CGSize(width: 200, height: 40), fit: .wrap(rows: false)) { AnyView(HelpLineView()) },
@@ -93,11 +93,21 @@ final class Dock: ObservableObject {
     var frames: [String: CGRect] = [:]
     /// v25: panel id -> the size its content wants (scroll: its ideal size; wrap: its height at the dock's width), for the sizes check
     var content: [String: CGSize] = [:]
-    /// v28: panel id -> the height all its wrapped rows need. It follows the dock's width only, never its height: no layout circle.
-    @Published private(set) var rowsHeight: [String: CGFloat] = [:]
+    /// panel id -> the least size its content needs, measured: all its wrapped rows (v28), a drawing at its smallest scale (v29).
+    /// Rows follow the dock's width only, a drawing's own size follows nothing: no layout circle.
+    @Published private(set) var least: [String: CGSize] = [:]
+    /// v29: the room kept for a scroll bar that is always there (a mouse plugged in): the content never lies under it
+    static let bar: CGFloat = 16
     func contentMeasured(_ id: String, _ s: CGSize) {
         content[id] = s
-        if let p = Dock.panel(id), case .wrap(rows: true) = p.fit, abs((rowsHeight[id] ?? 0) - s.height) > 0.5 { rowsHeight[id] = s.height }
+        guard let p = Dock.panel(id) else { return }
+        let n: CGSize
+        switch p.fit {
+        case .wrap(rows: true): n = CGSize(width: 0, height: ceil(s.height))
+        case .scale(let lo, _): n = CGSize(width: ceil(s.width * lo) + fitPad * 2, height: ceil(s.height * lo) + fitPad * 2)
+        default: return
+        }
+        if abs((least[id]?.width ?? 0) - n.width) > 0.5 || abs((least[id]?.height ?? 0) - n.height) > 0.5 { least[id] = n }
     }
     var rootFrame: CGRect = .zero
     private var windows: [String: DockWindow] = [:]
@@ -236,8 +246,10 @@ final class Dock: ObservableObject {
         case .tabs(let ids, let a):
             let id = ids.indices.contains(a) ? ids[a] : ids.first ?? ""
             if collapsed.contains(id) { return CGSize(width: 160, height: dockTitleH) }
-            let m = panel(id)?.min ?? CGSize(width: 160, height: 80)
-            return CGSize(width: m.width, height: max(m.height, ceil(shared.rowsHeight[id] ?? 0)) + dockTitleH)
+            let p = panel(id), m = p?.min ?? CGSize(width: 160, height: 80), n = shared.least[id] ?? .zero
+            var w = max(m.width, n.width)
+            if let p, case .scroll = p.fit { w += bar }
+            return CGSize(width: w, height: max(m.height, n.height) + dockTitleH)
         case .split(let v, let kids, _):
             let ms = kids.map { minSize($0, collapsed: collapsed) }
             let gaps = CGFloat(max(0, kids.count - 1)) * dockGap
@@ -763,7 +775,7 @@ struct DockContent: View {
         case .fill:
             panel.make()
         case .scale(let lo, let hi):
-            FitScale(lo: lo, hi: hi) { panel.make() }
+            FitScale(id: panel.id, lo: lo, hi: hi) { panel.make() }
         case .wrap:                                   // rows or not: the same drawing, only the least height differs
             GeometryReader { g in
                 // the width is fixed and the scroll bar never takes width: a bar that came and went re-wrapped the rows
@@ -776,8 +788,12 @@ struct DockContent: View {
             }
         case .scroll:
             GeometryReader { g in
-                ScrollView([.vertical, .horizontal]) {          // reflows down to its minimum width, then scrolls: never cut, never spills
-                    panel.make().padding(Style.pad).background(ContentProbe(id: panel.id)).frame(minWidth: max(0, g.size.width), minHeight: max(0, g.size.height), alignment: .topLeading)
+                // v29: down only, a fixed width beside the scroll bar's own room (it covered PANIC and the LAYERS x); a dock is
+                // never narrower than its content (minSize), so nothing is left to scroll sideways
+                ScrollView(.vertical) {
+                    panel.make().padding(Style.pad).background(ContentProbe(id: panel.id))
+                        .frame(width: max(1, floor(g.size.width - Dock.bar)), alignment: .topLeading)
+                        .frame(width: max(1, floor(g.size.width)), alignment: .topLeading)
                 }
             }
             .scrollIndicators(.automatic)
@@ -790,14 +806,18 @@ private struct IdealSizeKey: PreferenceKey {
     static func reduce(value: inout CGSize, nextValue: () -> CGSize) { let n = nextValue(); if n != .zero { value = n } }
 }
 
+/// the room around a scaled drawing
+let fitPad: CGFloat = 8
+
 struct FitScale<C: View>: View {
+    let id: String
     let lo: CGFloat
     let hi: CGFloat
     @ViewBuilder let content: () -> C
     @State private var ideal: CGSize = .zero
     var body: some View {
         GeometryReader { g in
-            let pad: CGFloat = 8
+            let pad = fitPad
             let w = max(1, g.size.width - pad * 2), h = max(1, g.size.height - pad * 2)
             let fit = ideal.width > 0 && ideal.height > 0 ? min(hi, w / ideal.width, h / ideal.height) : 1
             let s = max(fit, lo)
@@ -813,7 +833,7 @@ struct FitScale<C: View>: View {
             .scrollDisabled(fit >= lo)
             .scrollIndicators(fit >= lo ? .hidden : .automatic)
         }
-        .onPreferenceChange(IdealSizeKey.self) { ideal = $0 }
+        .onPreferenceChange(IdealSizeKey.self) { ideal = $0; Dock.shared.contentMeasured(id, $0) }
     }
 }
 

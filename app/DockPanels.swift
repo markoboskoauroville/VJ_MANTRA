@@ -70,13 +70,13 @@ struct SoundBar: View {
                 Section("An app's own sound") { ForEach(apps, id: \.0) { a in Button(a.1) { audio.setSource("app:" + a.0) } } }
                 Button("No sound in") { audio.setSource("") }
             } label: { DeviceLabel(prefix: "IN", name: audio.sourceName, symbol: "waveform") }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(minWidth: 160, maxWidth: 220).fixedSize(horizontal: false, vertical: true)
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).frame(minWidth: 160, maxWidth: 220).fixedSize(horizontal: false, vertical: true)
             NamedMeter(name: "IN", v: Double(audio.level))
             Menu {
                 ForEach(outputs) { d in Button(d.name) { audio.setOutput(d.uid) } }
                 Button("No pass-through") { audio.setOutput("") }
             } label: { DeviceLabel(prefix: "OUT", name: Audio.device(audio.output, input: false)?.name ?? "none", symbol: "speaker.wave.2") }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(minWidth: 160, maxWidth: 220).fixedSize(horizontal: false, vertical: true)
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).frame(minWidth: 160, maxWidth: 220).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 Text("OUT LEVEL").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.6))
                 Slider(value: $audio.through, in: 0...1).frame(width: 72).tint(dockCopper)

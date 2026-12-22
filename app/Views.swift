@@ -260,7 +260,7 @@ struct PresetMenu: View {
             HStack(spacing: 6) {
                 Text(vj.preset.isEmpty ? "…" : vj.preset).font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                 Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.6))
-            }.frame(width: 300, alignment: .leading).contentShape(Rectangle())
+            }.frame(width: 268, alignment: .leading).contentShape(Rectangle())      // v29: fits the narrowest dock (300 less its padding)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(vj.preset)

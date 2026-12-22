@@ -57,7 +57,7 @@ struct FlowRow: Layout {
         for v in subviews {
             let s = v.sizeThatFits(.unspecified)
             if x > 0 && x + s.width > maxW { y += rowH + spacing; x = 0; rowH = 0 }
-            x += s.width + spacing; rowH = max(rowH, s.height); widest = max(widest, x - spacing)
+            x += s.width + spacing; rowH = max(rowH, max(s.height, Style.control)); widest = max(widest, x - spacing)
         }
         return CGSize(width: proposal.width ?? widest, height: y + rowH)
     }

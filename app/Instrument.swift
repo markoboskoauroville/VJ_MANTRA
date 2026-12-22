@@ -385,12 +385,16 @@ struct InstrumentPanel: View {
             if ins.feeds { FlatFader(title: "HOW MUCH", value: $ins.feedAmount) }
             HStack(spacing: 6) {
                 Text("OUT").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.6))
-                Picker("", selection: Binding(get: { ins.output }, set: { ins.setOutput($0) })) {
-                    Text("the Mac's output").tag("")
-                    ForEach(outputs) { Text($0.name).tag($0.uid) }
-                    Text("none (silent)").tag("none")
+                // v29: the system pop-up was blue; the same menu with the ACTION face
+                Menu {
+                    Button("the Mac's output") { ins.setOutput("") }
+                    ForEach(outputs) { o in Button(o.name) { ins.setOutput(o.uid) } }
+                    Button("none (silent)") { ins.setOutput("none") }
+                } label: {
+                    ActionFace(text: ins.output == "" ? "the Mac's output" : ins.output == "none" ? "none (silent)"
+                               : outputs.first { $0.uid == ins.output }?.name ?? "not connected")
                 }
-                .labelsHidden().frame(minWidth: 120, maxWidth: 220)
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).frame(maxWidth: 220, alignment: .leading)
                 Spacer(minLength: 4)
                 Text(ins.latencyMs > 0 ? String(format: "%.1f ms", ins.latencyMs) : "–").font(.system(size: 11, weight: .semibold).monospacedDigit())
                     .foregroundStyle(ins.latencyMs > 0 && ins.latencyMs < 12 ? iGreen : Color.white)

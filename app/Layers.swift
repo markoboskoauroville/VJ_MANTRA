@@ -253,7 +253,7 @@ struct LayerSection: View {
     private func slider(_ label: String, _ v: Double, _ r: ClosedRange<Double>, _ key: String) -> some View {
         HStack(spacing: Style.gap) {
             Text(label).font(.system(size: 12)).frame(width: 70, alignment: .leading)
-            Slider(value: Binding(get: { v }, set: { put([key: $0]) }), in: r).controlSize(.small)
+            Slider(value: Binding(get: { v }, set: { put([key: $0]) }), in: r).controlSize(.small).tint(Style.copper)
             Text(String(format: "%.2f", v)).font(Style.value).foregroundStyle(Style.copper).frame(width: 36, alignment: .trailing)
         }
         .frame(height: Style.dense)

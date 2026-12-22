@@ -432,8 +432,7 @@ struct GangScreen: View {
                     ZStack {
                         Color.black
                         if g.url != nil { SourceMonitor() } else {
-                            Button("OPEN SOURCE…") { g.openPanel() }.buttonStyle(.plain).font(.system(size: 14, weight: .heavy))
-                                .padding(.horizontal, 14).frame(height: 34).background(Color.white, in: RoundedRectangle(cornerRadius: 6)).foregroundStyle(Color.black)
+                            Button { g.openPanel() } label: { ActionFace(text: "OPEN SOURCE…") }.buttonStyle(.plain)
                         }
                     }
                 }
@@ -444,7 +443,7 @@ struct GangScreen: View {
             }
             // the scrub bar under both monitors
             if g.url != nil {
-                Slider(value: Binding(get: { Double(g.frame) }, set: { g.seek(Int($0)) }), in: 0...Double(max(1, g.frameCount - 1)))
+                Slider(value: Binding(get: { Double(g.frame) }, set: { g.seek(Int($0)) }), in: 0...Double(max(1, g.frameCount - 1))).tint(Style.copper)
                     .disabled(busy)
                     .overlay(alignment: .leading) { marks }
             }
