@@ -57,10 +57,10 @@ struct HelpLineView: View {
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Color(red: 0x33 / 255.0, green: 0xD1 / 255.0, blue: 0x7A / 255.0), in: RoundedRectangle(cornerRadius: 4))
                         .foregroundStyle(Color.black)
-                    Text(l.name + ":").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
-                    Text(l.what).font(.system(size: 13)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).truncationMode(.tail)
+                    Text(l.name + ":").font(.system(size: 14, weight: .bold)).foregroundStyle(.white).lineLimit(1).fixedSize()
+                    Text(l.what).font(.system(size: 13)).foregroundStyle(.white.opacity(0.85)).lineLimit(3)      // v28: wraps in a narrow dock
                     if !l.value.isEmpty {
-                        Text(": " + l.value).font(.system(size: 14, weight: .bold).monospacedDigit()).foregroundStyle(.white)
+                        Text(": " + l.value).font(.system(size: 14, weight: .bold).monospacedDigit()).foregroundStyle(.white).lineLimit(1).fixedSize()
                     }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 7)

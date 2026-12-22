@@ -106,7 +106,6 @@ struct E16Face: View {
         let look = e16.look()
         let pg = vj.current
         VStack(alignment: .leading, spacing: 8) {
-            if let h = hovered { KnobHelp(index: h, param: h < 15 ? pg?.knobs[h] : nil) }
             // the OLED: the title line, white on black, as the device has it
             Text(look.title).font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 4)
@@ -123,6 +122,12 @@ struct E16Face: View {
                         }
                     }
                 }
+            }
+            // v28: the help lies OVER the far half of the grid and takes no room and no mouse. As a row of the face it changed the
+            // face's height, the dock rescaled, the knob slid from under the mouse, the help went, the knob came back: forever
+            // (the main thread hung with the mouse resting on a knob).
+            .overlay(alignment: (hovered ?? 0) < 8 ? .bottom : .top) {
+                if let h = hovered { KnobHelp(index: h, param: h < 15 ? pg?.knobs[h] : nil).allowsHitTesting(false) }
             }
         }
         .padding(12)

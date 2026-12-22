@@ -39,7 +39,8 @@ struct DockLayout: Codable, Equatable {
 enum DockZone: String { case left, right, top, bottom, center }
 
 /// how a dock's content meets its space: fill it, scale as one drawing (keeping proportions), or reflow + scroll
-enum DockFit { case fill, scale(min: CGFloat, max: CGFloat), scroll, wrap }   // wrap (v22): rows reflow to the width, then scroll down
+/// wrap (v22): rows reflow to the dock's width; rows: true (v28) = the dock's least height is all its rows, so none is ever hidden
+enum DockFit { case fill, scale(min: CGFloat, max: CGFloat), scroll, wrap(rows: Bool) }
 
 struct DockPanel {
     let id: String
@@ -67,12 +68,12 @@ final class Dock: ObservableObject {
         DockPanel(id: "nowplaying", title: "NOW PLAYING", min: CGSize(width: 260, height: 120), fit: .scroll) { AnyView(NowPlayingPanel()) },
         DockPanel(id: "instrument", title: "INSTRUMENT", min: CGSize(width: 340, height: 120), fit: .scroll) { AnyView(InstrumentPanel()) },
         DockPanel(id: "transition", title: "TRANSITION", min: CGSize(width: 260, height: 50), fit: .scale(min: 0.6, max: 1.0)) { AnyView(TransitionBar()) },
-        DockPanel(id: "help", title: "HELP LINE", min: CGSize(width: 200, height: 40), fit: .scroll) { AnyView(HelpLineView()) },
+        DockPanel(id: "help", title: "HELP LINE", min: CGSize(width: 200, height: 40), fit: .wrap(rows: false)) { AnyView(HelpLineView()) },
         // v21 (step 3): the top bar as three docks, the popovers and the gang screen as docks, the preset browser, debug
-        DockPanel(id: "presets", title: "PRESETS", min: CGSize(width: 300, height: 52), fit: .wrap) { AnyView(PresetBar()) },
-        DockPanel(id: "sound", title: "SOUND", min: CGSize(width: 300, height: 52), fit: .wrap) { AnyView(SoundBar()) },
-        DockPanel(id: "switches", title: "SWITCHES", min: CGSize(width: 300, height: 52), fit: .wrap) { AnyView(SwitchBar()) },
-        DockPanel(id: "layers", title: "LAYERS", min: CGSize(width: 350, height: 160), fit: .scroll) { AnyView(LayersPanel()) },
+        DockPanel(id: "presets", title: "PRESETS", min: CGSize(width: 300, height: 52), fit: .wrap(rows: true)) { AnyView(PresetBar()) },
+        DockPanel(id: "sound", title: "SOUND", min: CGSize(width: 300, height: 52), fit: .wrap(rows: true)) { AnyView(SoundBar()) },
+        DockPanel(id: "switches", title: "SWITCHES", min: CGSize(width: 300, height: 52), fit: .wrap(rows: true)) { AnyView(SwitchBar()) },
+        DockPanel(id: "layers", title: "LAYERS", min: CGSize(width: 360, height: 160), fit: .scroll) { AnyView(LayersPanel()) },
         DockPanel(id: "recorder", title: "RECORDER", min: CGSize(width: 340, height: 160), fit: .scroll) { AnyView(RecorderPanel()) },
         DockPanel(id: "gang", title: "GANG", min: CGSize(width: 480, height: 280), fit: .fill) { AnyView(GangScreen()) },
         DockPanel(id: "browser", title: "PRESET BROWSER", min: CGSize(width: 320, height: 240), fit: .fill) { AnyView(BrowserDockView()) },
@@ -92,6 +93,12 @@ final class Dock: ObservableObject {
     var frames: [String: CGRect] = [:]
     /// v25: panel id -> the size its content wants (scroll: its ideal size; wrap: its height at the dock's width), for the sizes check
     var content: [String: CGSize] = [:]
+    /// v28: panel id -> the height all its wrapped rows need. It follows the dock's width only, never its height: no layout circle.
+    @Published private(set) var rowsHeight: [String: CGFloat] = [:]
+    func contentMeasured(_ id: String, _ s: CGSize) {
+        content[id] = s
+        if let p = Dock.panel(id), case .wrap(rows: true) = p.fit, abs((rowsHeight[id] ?? 0) - s.height) > 0.5 { rowsHeight[id] = s.height }
+    }
     var rootFrame: CGRect = .zero
     private var windows: [String: DockWindow] = [:]
     /// the tree as it was when a dock was closed: showing it again puts it back in its place if nothing else moved since
@@ -230,7 +237,7 @@ final class Dock: ObservableObject {
             let id = ids.indices.contains(a) ? ids[a] : ids.first ?? ""
             if collapsed.contains(id) { return CGSize(width: 160, height: dockTitleH) }
             let m = panel(id)?.min ?? CGSize(width: 160, height: 80)
-            return CGSize(width: m.width, height: m.height + dockTitleH)
+            return CGSize(width: m.width, height: max(m.height, ceil(shared.rowsHeight[id] ?? 0)) + dockTitleH)
         case .split(let v, let kids, _):
             let ms = kids.map { minSize($0, collapsed: collapsed) }
             let gaps = CGFloat(max(0, kids.count - 1)) * dockGap
@@ -736,14 +743,14 @@ struct DockTitleBar: View {
     }
 }
 
-/// v25: reports a dock content's own size to Dock.content (not published: it never redraws anything)
+/// v25: reports a dock content's own size to Dock.content; v28: the wrapped rows' height is published (Dock.rowsHeight)
 struct ContentProbe: View {
     let id: String
     var body: some View {
         GeometryReader { g in
             Color.clear
-                .onAppear { Dock.shared.content[id] = g.size }
-                .onChange(of: g.size) { _, s in Dock.shared.content[id] = s }
+                .onAppear { Dock.shared.contentMeasured(id, g.size) }
+                .onChange(of: g.size) { _, s in Dock.shared.contentMeasured(id, s) }
         }
     }
 }
@@ -757,7 +764,7 @@ struct DockContent: View {
             panel.make()
         case .scale(let lo, let hi):
             FitScale(lo: lo, hi: hi) { panel.make() }
-        case .wrap:
+        case .wrap:                                   // rows or not: the same drawing, only the least height differs
             GeometryReader { g in
                 // the width is fixed and the scroll bar never takes width: a bar that came and went re-wrapped the rows
                 // forever (v22 hung the main thread). Rows reflow; the rest scrolls by wheel.
