@@ -447,7 +447,7 @@ struct GangScreen: View {
                     .disabled(busy)
                     .overlay(alignment: .leading) { marks }
             }
-            HStack(spacing: 8) {
+            FlowRow {       // v30: wraps in a narrow dock (the buttons were squeezed to slivers)
                 small("OPEN…", busy) { g.openPanel() }
                 small("◀︎◀︎", busy || g.url == nil) { g.pause(); g.seek(g.inF) }
                 small("◀︎ 1", busy || g.url == nil) { g.step(-1) }
@@ -455,7 +455,6 @@ struct GangScreen: View {
                     SwitchFace(text: g.playing ? "PAUSE" : "PLAY", on: g.playing, width: 70)     // v26: one system
                 }.buttonStyle(.plain).disabled(g.url == nil)
                 small("1 ▶︎", busy || g.url == nil) { g.step(1) }
-                Divider().frame(height: 22)
                 small("MARK IN", busy || g.url == nil) { Act.run("gang.mark_in") }
                 small("MARK OUT", busy || g.url == nil) { Act.run("gang.mark_out") }
                 small("CLEAR", busy || g.url == nil) { Act.run("gang.clear_marks") }
@@ -463,8 +462,7 @@ struct GangScreen: View {
                     Text("IN \(g.tcText(g.inF))   OUT \(g.tcText(g.outF))").font(.system(size: 11, weight: .semibold).monospacedDigit())
                     Text("\(g.outF - g.inF) frames at \(g.fpsText) fps\(g.hasTC ? "" : " · no time code in the source: 00:00:00:00")")
                         .font(.system(size: 11).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
-                }.foregroundStyle(.white)
-                Spacer()
+                }.foregroundStyle(.white).lineLimit(1)
                 Button { Act.run("gang.ganged") } label: {
                     SwitchFace(text: "GANG", on: g.ganged, width: 74)
                 }.buttonStyle(.plain).disabled(busy || g.url == nil)

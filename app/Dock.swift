@@ -75,7 +75,7 @@ final class Dock: ObservableObject {
         DockPanel(id: "switches", title: "SWITCHES", min: CGSize(width: 300, height: 52), fit: .wrap(rows: true)) { AnyView(SwitchBar()) },
         DockPanel(id: "layers", title: "LAYERS", min: CGSize(width: 360, height: 160), fit: .scroll) { AnyView(LayersPanel()) },
         DockPanel(id: "recorder", title: "RECORDER", min: CGSize(width: 340, height: 160), fit: .scroll) { AnyView(RecorderPanel()) },
-        DockPanel(id: "gang", title: "GANG", min: CGSize(width: 480, height: 280), fit: .fill) { AnyView(GangScreen()) },
+        DockPanel(id: "gang", title: "GANG", min: CGSize(width: 480, height: 350), fit: .fill) { AnyView(GangScreen()) },
         DockPanel(id: "browser", title: "PRESET BROWSER", min: CGSize(width: 320, height: 240), fit: .fill) { AnyView(BrowserDockView()) },
         DockPanel(id: "debug", title: "DEBUG", min: CGSize(width: 280, height: 120), fit: .scroll) { AnyView(DebugDockView()) },
     ]
